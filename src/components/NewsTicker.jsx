@@ -73,7 +73,7 @@ export default function NewsTicker() {
     <aside className="ticker" aria-label="آخر الإحصائيات">
       <span className="ticker__label"><span className="ticker__dot" aria-hidden="true" />آخر الإحصائيات</span>
       <div className="ticker__view">
-        <div className="ticker__track" style={{ '--dur': `${Math.max(20, items.length * 6)}s` }}>
+        <div className="ticker__track" style={{ '--dur': `${Math.max(80, items.length * 16)}s` }}>
           <ul>{list}</ul>
           <ul aria-hidden="true">{list}</ul>
         </div>
