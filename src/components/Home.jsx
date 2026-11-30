@@ -46,7 +46,7 @@ function OpCard({ name, op, value, onOpen }) {
   );
 }
 
-export default function Home({ report, basemap, onOpen }) {
+export default function Home({ report, basemap, onOpen, guest = false }) {
   const [range, setRange] = useState({ from: report.from, to: report.to });
   const [directorate, setDirectorate] = useState([]);
   const [center, setCenter] = useState([]);
@@ -77,22 +77,24 @@ export default function Home({ report, basemap, onOpen }) {
   return (
     <>
       <NewsTicker />
-      <Filters
-        bounds={{ from: report.from, to: report.to }}
-        range={range}
-        onRange={setRange}
-        directorates={data.directorates}
-        centers={data.availableCenters}
-        directorate={directorate}
-        center={center}
-        onDirectorate={pickDirectorate}
-        onCenter={setCenter}
-        onReset={reset}
-        geo={geo}
-        onGeo={pickGeo}
-        geoOptions={data.geoOptions}
-        count={data.total}
-      />
+      {!guest && (
+        <Filters
+          bounds={{ from: report.from, to: report.to }}
+          range={range}
+          onRange={setRange}
+          directorates={data.directorates}
+          centers={data.availableCenters}
+          directorate={directorate}
+          center={center}
+          onDirectorate={pickDirectorate}
+          onCenter={setCenter}
+          onReset={reset}
+          geo={geo}
+          onGeo={pickGeo}
+          geoOptions={data.geoOptions}
+          count={data.total}
+        />
+      )}
 
       <section className="hero">
         <div className="hero__primary">
