@@ -269,6 +269,14 @@ const PATHS = {
       <circle cx="12" cy="10.4" r="2.5" />
     </>
   ),
+  /* طباعة */
+  print: (
+    <>
+      <path d="M7 8.5V4h10v4.5" />
+      <path d="M5.5 17H4.5a2 2 0 0 1-2-2v-4.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2h-1" />
+      <rect x="7" y="13.5" width="10" height="6.5" rx="1" />
+    </>
+  ),
 };
 
 export default function Icon({ name, className }) {
