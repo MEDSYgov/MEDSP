@@ -74,8 +74,38 @@ export default function Home({ report, basemap, onOpen, guest = false }) {
   const byOp = data.dims.operation.data;
   const valueOf = (op) => byOp.find((x) => x.label === op)?.value ?? 0;
 
+  const activeFilters = [
+    { label: 'الفترة', value: `${range.from} ← ${range.to}` },
+    ...(geo.gov.length ? [{ label: 'المحافظة', value: geo.gov.join('، ') }] : []),
+    ...(geo.area.length ? [{ label: 'المنطقة', value: geo.area.join('، ') }] : []),
+    ...(geo.sub.length ? [{ label: 'الناحية', value: geo.sub.join('، ') }] : []),
+    ...(directorate.length ? [{ label: 'المديرية', value: directorate.join('، ') }] : []),
+    ...(center.length ? [{ label: 'المركز', value: center.join('، ') }] : []),
+  ];
+
   return (
     <>
+      <header className="print-header" aria-hidden="true">
+        <div className="print-header__brand">
+          <img className="print-header__emblem" src="/brand/emblem.svg" alt="" />
+          <div>
+            <div className="print-header__parent">وزارة الطوارئ وإدارة الكوارث — مديرية التخطيط والإحصاء</div>
+            <div className="print-header__title">تقرير النظرة العامة</div>
+          </div>
+        </div>
+        <div className="print-header__meta">
+          <span>تاريخ الطباعة: <bdi dir="ltr">{new Date().toISOString().slice(0, 10)}</bdi></span>
+          <span>إجمالي السجلات: <bdi dir="ltr">{fmt(data.total)}</bdi></span>
+        </div>
+        <div className="print-header__filters">
+          {activeFilters.map((f) => (
+            <span className="print-chip" key={f.label}>
+              <b>{f.label}:</b> {f.value}
+            </span>
+          ))}
+        </div>
+      </header>
+
       <NewsTicker />
       {!guest && (
         <Filters

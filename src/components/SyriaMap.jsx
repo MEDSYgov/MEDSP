@@ -260,6 +260,7 @@ export default function SyriaMap({
         <svg
           width={size.width}
           height={size.height}
+          viewBox={`0 0 ${size.width} ${size.height}`}
           ref={svgRef}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

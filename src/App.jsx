@@ -5,6 +5,7 @@ import MainNav from './components/MainNav';
 import ReportShell from './components/ReportShell';
 import Home from './components/Home';
 import Footer from './components/Footer';
+import Icon from './components/Icon';
 import { categories } from './data/categories';
 import { REPORT_VIEWS } from './data/reportViews';
 import useTheme from './hooks/useTheme';
@@ -265,6 +266,21 @@ function Platform({ me, signOut, theme, toggleTheme, route }) {
     );
   }
 
+  const handleOverviewPrint = () => {
+    document.documentElement.dataset.printing = '1';
+    window.dispatchEvent(new Event('beforeprint'));
+    const cleanup = () => {
+      delete document.documentElement.dataset.printing;
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  };
+
   return (
     <div className="layout">
       <Masthead theme={theme} onToggleTheme={toggleTheme} user={user} />
@@ -372,6 +388,12 @@ function Platform({ me, signOut, theme, toggleTheme, route }) {
         <article className="shell">
           <div className="report__head">
             <h1>{isHome ? 'النظرة العامة' : `تقرير ${active.name}`}</h1>
+            {isHome && !loading && !failed && report && (
+              <button type="button" className="print-btn" onClick={handleOverviewPrint}>
+                <Icon name="print" />
+                <span>طباعة التقرير (PDF)</span>
+              </button>
+            )}
           </div>
           <p className="report__summary">{active.summary}</p>
 
