@@ -124,7 +124,7 @@ function PublicOverview() {
           {state.status === 'loading' && <div className="pending"><p>جارٍ تحميل البيانات…</p></div>}
           {state.status === 'error' && <div className="pending"><h3>تعذّر تحميل البيانات</h3><p>حاول مجدداً بعد قليل.</p></div>}
           {state.status === 'ready' && (
-            <Home report={state.report} basemap={state.basemap} onOpen={(id) => { window.location.hash = href.ops(id); }} />
+            <Home report={state.report} basemap={state.basemap} onOpen={(id) => { window.location.hash = href.ops(id); }} guest />
           )}
         </article>
     </>
