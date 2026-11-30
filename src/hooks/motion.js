@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 
 const reduced = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    window.matchMedia('print').matches ||
+    document.documentElement.dataset.printing === '1');
 
 /*
   يكشف دخول العنصر إلى الشاشة مرة واحدة فقط.
@@ -57,9 +59,17 @@ export function useInView(margin = '0px 0px -8% 0px') {
       }
     }, 500);
 
+    const onPrint = () => {
+      setSeen(true);
+      io.disconnect();
+      window.clearInterval(guard);
+    };
+    window.addEventListener('beforeprint', onPrint);
+
     return () => {
       io.disconnect();
       window.clearInterval(guard);
+      window.removeEventListener('beforeprint', onPrint);
     };
   }, [margin, seen]);
 
@@ -93,7 +103,16 @@ export function useCountUp(target, active, duration = 900) {
     };
 
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const onPrint = () => {
+      cancelAnimationFrame(frame);
+      setValue(target);
+    };
+    window.addEventListener('beforeprint', onPrint);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('beforeprint', onPrint);
+    };
   }, [target, active, duration]);
 
   return value;
