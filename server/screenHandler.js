@@ -85,7 +85,7 @@ function opsStats(cfg) {
 
   const byMonth = new Map();
   let total = 0;
-  /* التراكمي منذ بداية التسجيل: هو ما تعرضه الشاشات */
+  /* التراكمي منذ تأسيس الوزارة: هو ما تعرضه الشاشات */
   const C = { n: 0, ops: new Map(), govs: new Map(), injured: 0, dead: 0, beneficiaries: 0 };
   for (const r of ov.records) {
     if (!opIdx.has(r[5]) || !r[0]) continue;
@@ -168,7 +168,8 @@ export function buildSlides(cfg) {
     if (s.id === 'ops-total') {
       const o = getOps(); if (!o?.last) continue;
       out.push({ ...base, month: monthLabel(o), prevMonth: o.partial ? `${monthName(o.prev)} (الفترة نفسها)` : monthName(o.prev),
-        value: o.L.n, prev: o.P.n, total: o.total, since: monthName(o.months[0]), partial: o.partial });
+        value: o.L.n, prev: o.P.n, total: o.total, since: monthName(o.months[0]), partial: o.partial,
+        photo: 'screen/civil-defense.jpg', focus: '50% 35%' });
     } else if (s.id === 'ops-breakdown') {
       const o = getOps(); if (!o?.last) continue;
       const items = [...o.opIdx].map(([i, op]) => ({ name: op.name, value: o.C.ops.get(i) || 0 }))
