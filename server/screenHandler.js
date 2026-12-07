@@ -102,6 +102,7 @@ function opsStats(cfg) {
     C.n += 1;
     C.ops.set(r[5], (C.ops.get(r[5]) || 0) + 1);
     if (r[1] >= 0) C.govs.set(r[1], (C.govs.get(r[1]) || 0) + 1);
+    else C.noGov = (C.noGov || 0) + 1;
     C.injured += r[mi.injured] || 0;
     C.dead += r[mi.dead] || 0;
     C.beneficiaries += r[mi.beneficiaries] || 0;
@@ -177,7 +178,8 @@ export function buildSlides(cfg) {
       out.push({ ...base, month: sinceLabel(o), items });
     } else if (s.id === 'ops-govs') {
       const o = getOps(); if (!o?.last || !o.govRows.length) continue;
-      out.push({ ...base, month: sinceLabel(o), items: o.govRows });
+      /* العمليات دون محافظة مسجّلة تدخل في المجموع حتى يطابق «إجمالي العمليات» */
+      out.push({ ...base, month: sinceLabel(o), items: o.govRows, noGov: o.C.noGov || 0 });
     } else if (s.id === 'ops-impact') {
       const o = getOps(); if (!o?.last) continue;
       out.push({ ...base, month: sinceLabel(o), beneficiaries: o.C.beneficiaries, injured: o.C.injured, dead: o.C.dead });
