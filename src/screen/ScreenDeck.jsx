@@ -62,12 +62,28 @@ function Ring({ pct, run }) {
 }
 
 function Slide({ s, run }) {
+  if (s.id === 'ops-total' && s.photo) {
+    return (
+      <div className="sx-cine">
+        <div className="sx-cine__main">
+          <p className="sx-cine__kicker"><i aria-hidden="true" />عمليات مديريات وزارة الطوارئ وإدارة الكوارث <span>· منذ {s.since}</span></p>
+          <div className="sx-cine__giant"><Count value={s.total} run={run} /></div>
+          <p className="sx-cine__noun">عملية<span>نفّذتها فرق الدفاع المدني منذ تأسيس الوزارة</span></p>
+        </div>
+        {s.value > 0 && (
+          <dl className="sx-cine__stats">
+            <div style={{ '--i': 0 }} className="is-gold"><dt>خلال {s.month}</dt><dd><Count value={s.value} run={run} /></dd></div>
+          </dl>
+        )}
+      </div>
+    );
+  }
   if (s.id === 'ops-total') {
     return (
       <div className="sx-hero">
         <p className="sx-kicker">عمليات مديريات وزارة الطوارئ وإدارة الكوارث · منذ {s.since}</p>
         <div className="sx-giant"><Count value={s.total} run={run} /></div>
-        <p className="sx-sub">عملية نُفّذت منذ بداية التسجيل</p>
+        <p className="sx-sub">عملية نُفّذت منذ تأسيس الوزارة</p>
         <div className="sx-foot-stat">
           <span>خلال {s.month}</span>
           <strong><Count value={s.value} run={run} /></strong>
