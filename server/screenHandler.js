@@ -214,6 +214,8 @@ export function buildSlides(cfg) {
       out.push({ ...base, photo: ph.photo, focus: ph.focus, kicker: ph.kicker, noun: ph.noun, caption: ph.caption,
         month: monthLabel(o), prevMonth: o.partial ? `${monthName(o.prev)} (الفترة نفسها)` : monthName(o.prev),
         value, prev, total, since: monthName(o.months[0]), injured, dead, top });
+    } else if (s.id === 'national-day') {
+      out.push({ ...base, logo: 'screen/national/logo.svg', slogan: 'screen/national/slogan.svg' });
     } else if (s.id === 'message') {
       if (!cfg.message.title && !cfg.message.text) continue;
       out.push({ ...base, heading: cfg.message.title, text: cfg.message.text });

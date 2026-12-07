@@ -219,6 +219,17 @@ function Slide({ s, run }) {
       </div>
     );
   }
+  if (s.id === 'national-day') {
+    return (
+      <div className="sx-nd">
+        <div className="sx-nd__glow" aria-hidden="true" />
+        <p className="sx-nd__kicker"><i aria-hidden="true" />وزارة الطوارئ وإدارة الكوارث تحتفي باليوم الوطني<i aria-hidden="true" /></p>
+        <img className="sx-nd__logo" src={s.logo} alt="شعار اليوم الوطني" />
+        <div className="sx-nd__rule" aria-hidden="true"><span /><b /><span /></div>
+        <img className="sx-nd__slogan" src={s.slogan} alt="" />
+      </div>
+    );
+  }
   if (s.id === 'message') {
     return (
       <div className="sx-message">
@@ -255,7 +266,7 @@ export default function ScreenDeck({ data, preview = false }) {
 
   const cur = slides[Math.min(i, slides.length - 1)];
   return (
-    <div className={`sx${preview ? ' sx--preview' : ''}${cur?.photo ? ' sx--photo' : ''}`} style={{ '--sec': `${sec}s` }}>
+    <div className={`sx${preview ? ' sx--preview' : ''}${cur?.photo ? ' sx--photo' : ''}${cur?.id === 'national-day' ? ' sx--nd' : ''}`} style={{ '--sec': `${sec}s` }}>
       {cur?.photo && (
         <div key={`ph-${cur.id}-${tick}`} className="sx-photo" aria-hidden="true">
           <img src={cur.photo} alt="" style={{ objectPosition: cur.focus || '50% 50%' }} />
