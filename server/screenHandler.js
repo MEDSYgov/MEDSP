@@ -80,6 +80,8 @@ function opsStats(cfg) {
 
   const byMonth = new Map();
   let total = 0;
+  /* التراكمي منذ بداية التسجيل: هو ما تعرضه الشاشات */
+  const C = { n: 0, ops: new Map(), govs: new Map(), injured: 0, dead: 0, beneficiaries: 0 };
   for (const r of ov.records) {
     if (!opIdx.has(r[5]) || !r[0]) continue;
     total += 1;
@@ -92,6 +94,12 @@ function opsStats(cfg) {
     m.injured += r[mi.injured] || 0;
     m.dead += r[mi.dead] || 0;
     m.beneficiaries += r[mi.beneficiaries] || 0;
+    C.n += 1;
+    C.ops.set(r[5], (C.ops.get(r[5]) || 0) + 1);
+    if (r[1] >= 0) C.govs.set(r[1], (C.govs.get(r[1]) || 0) + 1);
+    C.injured += r[mi.injured] || 0;
+    C.dead += r[mi.dead] || 0;
+    C.beneficiaries += r[mi.beneficiaries] || 0;
   }
   const months = [...byMonth.keys()].sort();
   const last = months.at(-1);
@@ -113,8 +121,8 @@ function opsStats(cfg) {
     }
   }
   return {
-    ov, last, prev, total, L, P, opIdx, months, byMonth, partial, lastDay,
-    govRows: [...L.govs].map(([i, n]) => ({ name: govName(govs[i]), value: n }))
+    ov, last, prev, total, L, P, C, opIdx, months, byMonth, partial, lastDay,
+    govRows: [...C.govs].map(([i, n]) => ({ name: govName(govs[i]), value: n }))
       .filter((g) => !hiddenGov.has(norm(g.name))).sort((a, b) => b.value - a.value),
   };
 }
@@ -137,6 +145,8 @@ function rubbleStats(cfg) {
 }
 
 /* «تشرين الأول 2026» أو «تشرين الأول 2026 حتى 28 منه» إن لم يكتمل الشهر */
+/* «تراكمي منذ آذار 2025» */
+const sinceLabel = (o) => `تراكمي منذ ${monthName(o.months[0])}`;
 const monthLabel = (o) => (o.partial ? `${monthName(o.last)} حتى ${o.lastDay} منه` : monthName(o.last));
 
 export function buildSlides(cfg) {
@@ -156,15 +166,15 @@ export function buildSlides(cfg) {
         value: o.L.n, prev: o.P.n, total: o.total, since: monthName(o.months[0]), partial: o.partial });
     } else if (s.id === 'ops-breakdown') {
       const o = getOps(); if (!o?.last) continue;
-      const items = [...o.opIdx].map(([i, op]) => ({ name: op.name, value: o.L.ops.get(i) || 0, prev: o.P.ops.get(i) || 0 }))
+      const items = [...o.opIdx].map(([i, op]) => ({ name: op.name, value: o.C.ops.get(i) || 0 }))
         .filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
-      out.push({ ...base, month: monthLabel(o), items });
+      out.push({ ...base, month: sinceLabel(o), items });
     } else if (s.id === 'ops-govs') {
       const o = getOps(); if (!o?.last || !o.govRows.length) continue;
-      out.push({ ...base, month: monthLabel(o), items: o.govRows });
+      out.push({ ...base, month: sinceLabel(o), items: o.govRows });
     } else if (s.id === 'ops-impact') {
       const o = getOps(); if (!o?.last) continue;
-      out.push({ ...base, month: monthLabel(o), beneficiaries: o.L.beneficiaries, injured: o.L.injured, dead: o.L.dead });
+      out.push({ ...base, month: sinceLabel(o), beneficiaries: o.C.beneficiaries, injured: o.C.injured, dead: o.C.dead });
     } else if (s.id === 'ops-trend') {
       const o = getOps(); if (!o?.last) continue;
       const items = o.months.slice(-12).map((m) => ({ name: monthName(m), short: MONTHS[Number(m.slice(5, 7)) - 1], value: o.byMonth.get(m).n }));
@@ -201,13 +211,13 @@ export function buildSlides(cfg) {
       for (const r of o.ov.records) {
         if (r[5] !== opI || !r[0]) continue;
         total += 1;
+        injured += r[mi.injured] || 0; dead += r[mi.dead] || 0;
+        if (r[1] >= 0) govs.set(r[1], (govs.get(r[1]) || 0) + 1);
         const ym = r[0].slice(0, 7);
-        if (ym === o.last) {
-          value += 1; injured += r[mi.injured] || 0; dead += r[mi.dead] || 0;
-          if (r[1] >= 0) govs.set(r[1], (govs.get(r[1]) || 0) + 1);
-        } else if (ym === o.prev && (!o.partial || Number(r[0].slice(8, 10)) <= o.lastDay)) prev += 1;
+        if (ym === o.last) value += 1;
+        else if (ym === o.prev && (!o.partial || Number(r[0].slice(8, 10)) <= o.lastDay)) prev += 1;
       }
-      if (!value) continue;
+      if (!total) continue;
       const hiddenGov = new Set(cfg.hiddenGovs.map(norm));
       const top = [...govs].map(([k, n]) => ({ name: govName(o.ov.dict.govs[k]), value: n }))
         .filter((g) => !hiddenGov.has(norm(g.name))).sort((a, b) => b.value - a.value)[0];
