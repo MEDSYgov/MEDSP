@@ -31,19 +31,6 @@ function Count({ value, decimals = 0, run }) {
   return <bdi className="sx-num" dir="ltr">{fmt(v, decimals)}</bdi>;
 }
 
-function Delta({ now, prev, label }) {
-  if (!prev) return null;
-  const pct = ((now - prev) / prev) * 100;
-  const up = pct >= 0;
-  return (
-    <span className={`sx-delta ${up ? 'is-up' : 'is-down'}`}>
-      <span aria-hidden="true">{up ? '▲' : '▼'}</span>
-      <bdi dir="ltr">{fmt(Math.abs(pct), 1)}%</bdi>
-      <span className="sx-delta__lbl">{label}</span>
-    </span>
-  );
-}
-
 function Bars({ items, run, max = 8, unit }) {
   const list = items.slice(0, max);
   const top = Math.max(...list.map((x) => x.value), 1);
@@ -78,13 +65,12 @@ function Slide({ s, run }) {
   if (s.id === 'ops-total') {
     return (
       <div className="sx-hero">
-        <p className="sx-kicker">عمليات مديريات وزارة الطوارئ وإدارة الكوارث · {s.month}</p>
-        <div className="sx-giant"><Count value={s.value} run={run} /></div>
-        <p className="sx-sub">عملية نُفّذت خلال الشهر</p>
-        <Delta now={s.value} prev={s.prev} label={`مقارنة بـ${s.prevMonth}`} />
+        <p className="sx-kicker">عمليات مديريات وزارة الطوارئ وإدارة الكوارث · منذ {s.since}</p>
+        <div className="sx-giant"><Count value={s.total} run={run} /></div>
+        <p className="sx-sub">عملية نُفّذت منذ بداية التسجيل</p>
         <div className="sx-foot-stat">
-          <span>منذ {s.since}</span>
-          <strong><Count value={s.total} run={run} /></strong>
+          <span>خلال {s.month}</span>
+          <strong><Count value={s.value} run={run} /></strong>
           <span>عملية</span>
         </div>
       </div>
@@ -205,16 +191,15 @@ function Slide({ s, run }) {
     return (
       <div className="sx-cine">
         <div className="sx-cine__main">
-          <p className="sx-cine__kicker"><i aria-hidden="true" />{s.kicker} <span>· {s.month}</span></p>
-          <div className="sx-cine__giant"><Count value={s.value} run={run} /></div>
+          <p className="sx-cine__kicker"><i aria-hidden="true" />{s.kicker} <span>· منذ {s.since}</span></p>
+          <div className="sx-cine__giant"><Count value={s.total} run={run} /></div>
           <p className="sx-cine__noun">{s.noun}<span>{s.caption}</span></p>
-          <Delta now={s.value} prev={s.prev} label={`مقارنة بـ${s.prevMonth}`} />
         </div>
         <dl className="sx-cine__stats">
           {s.injured > 0 && <div style={{ '--i': 0 }}><dt>إصابة أُسعفت</dt><dd><Count value={s.injured} run={run} /></dd></div>}
           {s.dead > 0 && <div style={{ '--i': 1 }}><dt>حالة وفاة</dt><dd><Count value={s.dead} run={run} /></dd></div>}
           {s.top && <div style={{ '--i': 2 }}><dt>الأعلى: {s.top.name}</dt><dd><Count value={s.top.value} run={run} /></dd></div>}
-          <div style={{ '--i': 3 }} className="is-gold"><dt>منذ {s.since}</dt><dd><Count value={s.total} run={run} /></dd></div>
+          {s.value > 0 && <div style={{ '--i': 3 }} className="is-gold"><dt>خلال {s.month}</dt><dd><Count value={s.value} run={run} /></dd></div>}
         </dl>
       </div>
     );
