@@ -49,7 +49,7 @@ export const PHOTO_SLIDES = {
     kicker: 'الاستجابة للحرائق', noun: 'عملية إطفاء', caption: 'نفّذتها فرق الدفاع المدني منذ تأسيس الوزارة',
   },
   'photo-ambulance': {
-    op: 'إسعاف', photo: 'screen/ambulance.jpg', focus: '50% 55%',
+    op: 'إسعاف', photo: 'screen/ambulance.jpg', focus: '50% 45%',
     kicker: 'الإسعاف والنقل الطبي', noun: 'عملية إسعاف', caption: 'نفّذتها فرق الدفاع المدني منذ تأسيس الوزارة',
   },
   'photo-drowning': {
