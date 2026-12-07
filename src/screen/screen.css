@@ -211,3 +211,26 @@ html.sx-root body { cursor: none; }
 .sx-cine__giant { animation-name: sx-rise-giant; }
 @keyframes sx-rise-giant { from { opacity: 0; transform: translateY(4cqh) scale(0.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sx-photo img, .sx-photo::after { animation: none; } }
+
+/* ===== شريحة اليوم الوطني ===== */
+/* تكوين متناظر في الوسط: الشعار بتدرّج ذهبي، فاصل زخرفي، ثم الشعار النصّي. النقش يمتد على الشاشة كلها */
+.sx--nd::before { opacity: 0.08; mask-image: radial-gradient(70% 80% at 50% 55%, transparent 25%, #000 75%); }
+.sx-nd { position: relative; height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; }
+.sx-nd__glow { position: absolute; inset: -10cqh -10cqw; pointer-events: none;
+  background: radial-gradient(38% 46% at 50% 48%, rgba(196, 174, 124, 0.20), transparent 70%),
+              radial-gradient(60% 60% at 50% 55%, rgba(66, 129, 119, 0.28), transparent 70%);
+  animation: sx-nd-breathe 6s ease-in-out infinite alternate; }
+@keyframes sx-nd-breathe { from { opacity: 0.7; transform: scale(0.97); } to { opacity: 1; transform: scale(1.03); } }
+.sx-nd__kicker { position: relative; margin: 0; display: flex; align-items: center; gap: 1.4cqw; font-size: 1.55cqw; color: var(--sx-gold);
+  animation: sx-rise 0.9s 0.15s cubic-bezier(.2,.7,.2,1) both; }
+.sx-nd__kicker i { width: 5cqw; height: 0.35cqh; background: linear-gradient(90deg, transparent, var(--sx-gold)); }
+.sx-nd__kicker i:last-child { background: linear-gradient(270deg, transparent, var(--sx-gold)); }
+.sx-nd__logo { position: relative; margin-top: 3cqh; height: 38cqh; width: auto;
+  filter: drop-shadow(0 1.2cqh 3cqh rgba(0, 0, 0, 0.5)); animation: sx-nd-logo 1.4s 0.3s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes sx-nd-logo { from { opacity: 0; transform: translateY(3cqh) scale(0.94); filter: blur(10px); } to { opacity: 1; transform: none; filter: drop-shadow(0 1.2cqh 3cqh rgba(0, 0, 0, 0.5)); } }
+.sx-nd__rule { position: relative; display: flex; align-items: center; gap: 1.2cqw; margin-top: 3.4cqh; width: 46cqw; }
+.sx-nd__rule span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(196, 174, 124, 0.7)); transform-origin: left; animation: sx-line 1.2s 0.9s cubic-bezier(.2,.7,.2,1) both; }
+.sx-nd__rule span:last-child { background: linear-gradient(270deg, transparent, rgba(196, 174, 124, 0.7)); transform-origin: right; }
+.sx-nd__rule b { width: 1.1cqw; aspect-ratio: 1; border: 1px solid var(--sx-gold); transform: rotate(45deg); animation: sx-nd-gem 0.8s 1s both; }
+@keyframes sx-nd-gem { from { opacity: 0; transform: rotate(45deg) scale(0.3); } to { opacity: 1; transform: rotate(45deg); } }
+.sx-nd__slogan { position: relative; margin-top: 2.6cqh; height: 13cqh; width: auto; opacity: 0.95; animation: sx-rise 1s 1.15s cubic-bezier(.2,.7,.2,1) both; }
