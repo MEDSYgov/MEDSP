@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { OPS, GOVS, normalizeConfig, SLIDES, PHOTO_SLIDES } from './screenCatalog.js';
+import { OPS, GOVS, normalizeConfig, SLIDES, PHOTO_SLIDES, DATE_RANGE } from './screenCatalog.js';
 
 const SB_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_KEY || process.env.VITE_SUPABASE_KEY;
@@ -66,9 +66,14 @@ async function savedConfig() {
 
 /* ---------- حساب الأرقام ---------- */
 
+const inRange = (d) => d >= DATE_RANGE.from && d.slice(0, 10) <= DATE_RANGE.to;
+
 function opsStats(cfg) {
-  const ov = load('overview');
-  if (!ov) return null;
+  const raw = load('overview');
+  if (!raw) return null;
+  /* فقط العمليات ضمن فترة العرض؛ ونهاية البيانات لا تتجاوز نهاية الفترة */
+  const to = raw.to && raw.to < DATE_RANGE.to ? raw.to : DATE_RANGE.to;
+  const ov = { ...raw, to, records: raw.records.filter((r) => r[0] && inRange(r[0])) };
   const opVals = ov.dims[0].values;
   const hidden = new Set(cfg.hiddenOps);
   const shown = OPS.filter((o) => !hidden.has(o.op));
