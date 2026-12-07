@@ -93,7 +93,7 @@ function Slide({ s, run }) {
     );
   }
   if (s.id === 'ops-breakdown' || s.id === 'ops-govs') {
-    const sum = s.items.reduce((a, x) => a + x.value, 0);
+    const sum = s.items.reduce((a, x) => a + x.value, 0) + (s.noGov || 0);
     return (
       <div className="sx-split">
         <div className="sx-side">
@@ -101,6 +101,7 @@ function Slide({ s, run }) {
           <h2 className="sx-title">{s.title}</h2>
           <div className="sx-mid"><Count value={sum} run={run} /></div>
           <p className="sx-sub">عملية في {s.id === 'ops-govs' ? `${s.items.length} محافظة` : `${s.items.length} تصنيفات`}</p>
+          {s.noGov > 0 && <p className="sx-note">منها <bdi dir="ltr">{fmt(s.noGov)}</bdi> دون محافظة محددة</p>}
         </div>
         <Bars items={s.items} run={run} max={s.id === 'ops-govs' ? 10 : 8} />
       </div>
