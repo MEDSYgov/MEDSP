@@ -147,6 +147,32 @@ function Slide({ s, run }) {
       </div>
     );
   }
+  if (s.id === 'rubble-removed') {
+    const t = big(s.total);
+    const parts = [
+      ['بالأعمال الخدمية لفرق الدفاع المدني', s.routine, s.ops > 0 && `${fmt(s.ops)} عملية`],
+      ['ضمن مشروع ترحيل الأنقاض', s.project, s.asOf && `حتى ${s.asOf}`],
+    ].filter(([, v]) => v > 0);
+    return (
+      <div className="sx-hero">
+        <p className="sx-kicker">إدارة الأنقاض{s.since ? ` · منذ ${s.since}` : ''}</p>
+        <div className="sx-giant">
+          {t.unit ? <Count value={s.total / 1e6} decimals={1} run={run} /> : <Count value={s.total} run={run} />}
+        </div>
+        <p className="sx-sub">{t.unit ? `${t.unit} ` : ''}متر مكعب من الأنقاض أُزيلت من المناطق المتضررة</p>
+        {parts.length > 1 && (
+          <dl className="sx-pairs sx-pairs--row">
+            {parts.map(([l, v, note], i) => (
+              <div key={l} className={i === 0 ? 'is-gold' : ''}>
+                <dt>{l}{note && <small> · {note}</small>}</dt>
+                <dd><bdi dir="ltr">{big(v).n}</bdi> {big(v).unit} م³</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    );
+  }
   if (s.id === 'rubble-progress') {
     const p = big(s.planned); const e = big(s.executed);
     return (
