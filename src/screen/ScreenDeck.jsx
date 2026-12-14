@@ -19,9 +19,10 @@ function Count({ value, decimals = 0, run }) {
   const [v, setV] = useState(run ? 0 : value);
   useEffect(() => {
     if (!run) { setV(value); return undefined; }
+    setV(0);
     let raf; const t0 = performance.now(); const dur = 1400;
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / dur);
+      const k = Math.max(0, Math.min(1, (t - t0) / dur));
       setV(value * (1 - (1 - k) ** 3));
       if (k < 1) raf = requestAnimationFrame(step);
     };

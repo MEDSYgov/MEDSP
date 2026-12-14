@@ -91,7 +91,7 @@ export function useCountUp(target, active, duration = 900) {
     const start = performance.now();
 
     const tick = (now) => {
-      const t = Math.min((now - start) / duration, 1);
+      const t = Math.max(0, Math.min((now - start) / duration, 1));
       const eased = 1 - Math.pow(1 - t, 3);
       setValue(Math.round(target * eased));
       if (t < 1) {
