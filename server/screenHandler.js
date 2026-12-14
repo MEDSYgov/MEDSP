@@ -150,6 +150,33 @@ function rubbleStats(cfg) {
   return { asOf: t.planAsOf, planned, executed, govs: [...byGov.values()].sort((a, b) => b.planned - a.planned) };
 }
 
+/*
+  إجمالي الأنقاض المُزالة (م³) = الأعمال الخدمية الاعتيادية (مقياس rubble في services،
+  بالمتر المكعب فقط، خارج مشاريع الترحيل) + المنفّذ في مشروع ترحيل الأنقاض.
+*/
+function rubbleRemoved(cfg, rub) {
+  const hiddenGov = new Set(cfg.hiddenGovs.map(norm));
+  let routine = 0; let ops = 0; let since = null;
+  const sv = load('services');
+  if (sv?.records?.length) {
+    const at = 5 + sv.dims.length;
+    const iR = sv.metrics.findIndex((m) => m.key === 'rubble');
+    const iN = sv.metrics.findIndex((m) => m.key === 'rubbleOps');
+    if (iR >= 0) {
+      for (const r of sv.records) {
+        const v = r[at + iR] || 0;
+        if (!v || !r[0] || !inRange(r[0])) continue;
+        if (r[1] >= 0 && hiddenGov.has(norm(govName(sv.dict.govs[r[1]])))) continue;
+        routine += v;
+        if (iN >= 0) ops += r[at + iN] || 0;
+        if (!since || r[0] < since) since = r[0];
+      }
+    }
+  }
+  const project = rub?.executed || 0;
+  return { routine: Math.round(routine), ops, project: Math.round(project), total: Math.round(routine + project), since: since && monthName(since.slice(0, 7)), asOf: rub?.asOf || null };
+}
+
 /* «تشرين الأول 2026» أو «تشرين الأول 2026 حتى 28 منه» إن لم يكتمل الشهر */
 /* «تراكمي منذ آذار 2025» */
 const sinceLabel = (o) => `تراكمي منذ ${monthName(o.months[0])}`;
@@ -189,6 +216,9 @@ export function buildSlides(cfg) {
       /* الشهر غير المكتمل يُعلَّم، حتى لا يُقرأ عموده القصير كانخفاض */
       if (o.partial && items.length) items[items.length - 1].short += ` (حتى ${o.lastDay})`;
       out.push({ ...base, items });
+    } else if (s.id === 'rubble-removed') {
+      const r = rubbleRemoved(cfg, getRub()); if (!r.total) continue;
+      out.push({ ...base, ...r });
     } else if (s.id === 'rubble-progress') {
       const r = getRub(); if (!r || !r.planned) continue;
       out.push({ ...base, asOf: r.asOf, planned: r.planned, executed: r.executed, pct: Math.round((r.executed / r.planned) * 1000) / 10 });

@@ -134,6 +134,9 @@ html.sx-root body { cursor: none; }
 .sx-pairs .is-gold { border-color: var(--sx-gold); }
 .sx-pairs dt { font-size: 1.5cqw; color: var(--sx-soft); }
 .sx-pairs dd { margin: 0.5cqh 0 0; font-size: 3.6cqw; font-weight: 700; }
+/* شريحة إجمالي الأنقاض المُزالة: المكوّنان جنباً إلى جنب تحت الرقم الكبير */
+.sx-pairs--row { grid-auto-flow: column; gap: 5cqw; }
+.sx-pairs--row dt small { color: var(--sx-soft); opacity: 0.8; font-size: 0.85em; }
 
 /* رسالة حرة */
 .sx-message { height: 100%; display: grid; align-content: center; max-width: 78cqw; }
