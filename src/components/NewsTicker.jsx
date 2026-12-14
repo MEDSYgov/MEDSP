@@ -36,6 +36,8 @@ function itemsOf(s) {
       const top = [...s.items].sort((a, b) => b.value - a.value)[0];
       return top ? [<>الشهر الأعلى نشاطاً خلال العام: {top.name} بـ<N>{fmt(top.value)}</N> عملية</>] : [];
     }
+    case 'rubble-removed':
+      return [<>إجمالي الأنقاض المُزالة{s.since ? ` منذ ${s.since}` : ''}: <N>{mil(s.total)}</N> م³</>];
     case 'rubble-progress':
       return [<>ترحيل الأنقاض: إنجاز <N>{fmt(s.pct, 1)}%</N> من الكمية المخطط لها، بترحيل <N>{mil(s.executed)}</N> م³</>];
     case 'rubble-govs': {
