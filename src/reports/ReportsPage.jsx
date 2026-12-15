@@ -2,9 +2,11 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import Glyph from './Glyph';
 import { CATEGORIES, CAT, periodLabel, fmtDate, fmtSize } from './catalog';
 import { listReports, signedUrls } from './store';
+import { WEB_REPORTS_CATALOG } from './web/opr202608Data';
 import '../styles/reports.css';
 
 const PdfViewer = lazy(() => import('./PdfViewer'));
+const OprWebReport = lazy(() => import('./web/OprWebReport'));
 
 /*
   تبويب «التقارير»: مكتبة تقارير PDF مصنّفة، مع مستعرض داخل المنصة.
@@ -17,15 +19,18 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
 function Cover({ r, url, big }) {
   const cat = CAT[r.category];
+  const src = r.isWebReport ? r.cover : url;
   return (
     <div className={`rp-cover rp-cover--${r.category}${big ? ' rp-cover--big' : ''}`}>
-      {url ? <img src={url} alt="" loading="lazy" /> : (
+      {src ? <img src={src} alt="" loading="lazy" /> : (
         <div className="rp-cover__blank">
           <Glyph name={cat?.icon} />
           <span>{cat?.short}</span>
         </div>
       )}
-      <span className="rp-cover__pdf">PDF</span>
+      {r.isWebReport
+        ? <span className="rp-web-badge">تقرير تفاعلي</span>
+        : <span className="rp-cover__pdf">PDF</span>}
     </div>
   );
 }
@@ -79,44 +84,51 @@ export default function ReportsPage({ route, guest = false }) {
   }, []);
 
   const openId = route?.id || null;
-  const opened = useMemo(() => list?.find((r) => r.id === openId) || null, [list, openId]);
   const open = (r) => { window.location.hash = `#/reports/${r.id}`; };
   const close = () => { window.location.hash = '#/reports'; };
 
-  const years = useMemo(() => [...new Set((list || []).map((r) => r.period_year || Number(String(r.issued_on).slice(0, 4))))]
-    .filter(Boolean).sort((a, b) => b - a), [list]);
-  const counts = useMemo(() => Object.fromEntries(CATEGORIES.map((c) => [c.id, (list || []).filter((r) => r.category === c.id).length])), [list]);
+  /* دمج تقارير الويب التفاعلية مع تقارير PDF من قاعدة البيانات */
+  const allList = useMemo(() => {
+    const db = list || [];
+    return [...WEB_REPORTS_CATALOG, ...db];
+  }, [list]);
+
+  const opened = useMemo(() => allList.find((r) => r.id === openId) || null, [allList, openId]);
+
+  const years = useMemo(() => [...new Set(allList.map((r) => r.period_year || Number(String(r.issued_on).slice(0, 4))))]
+    .filter(Boolean).sort((a, b) => b - a), [allList]);
+  const counts = useMemo(() => Object.fromEntries(CATEGORIES.map((c) => [c.id, allList.filter((r) => r.category === c.id).length])), [allList]);
 
   const shown = useMemo(() => {
     const t = q.trim();
-    return (list || []).filter((r) => (cat === 'all' || r.category === cat)
+    return allList.filter((r) => (cat === 'all' || r.category === cat)
       && (year === 'all' || (r.period_year || Number(String(r.issued_on).slice(0, 4))) === Number(year))
       && (!t || r.title.includes(t) || r.summary?.includes(t) || r.event?.includes(t)));
-  }, [list, cat, year, q]);
+  }, [allList, cat, year, q]);
 
   /* التقرير المميّز: آخر تقرير مميَّز، وإلا الأحدث — في عرض «الكل» دون بحث فقط */
-  const hero = cat === 'all' && year === 'all' && !q.trim() && list?.length
-    ? (list.find((r) => r.featured) || list[0]) : null;
+  const hero = cat === 'all' && year === 'all' && !q.trim() && allList.length
+    ? (allList.find((r) => r.featured) || allList[0]) : null;
   const grid = hero ? shown.filter((r) => r.id !== hero.id) : shown;
-  const latestEmergency = (list || []).find((r) => r.category === 'emergency');
+  const latestEmergency = allList.find((r) => r.category === 'emergency');
+
+  /* فتح تقرير الويب التفاعلي بملء الصفحة مباشرة دون انتظار قائمة PDF */
+  if (openId === 'opr-2026-08') {
+    return (
+      <Suspense fallback={<div className="shell"><div className="pending"><p>جارٍ تحميل التقرير التفاعلي…</p></div></div>}>
+        <OprWebReport onBack={close} />
+      </Suspense>
+    );
+  }
 
   return (
     <section className="shell rp">
       <div className="report__head"><h1>التقارير</h1></div>
       <p className="report__summary">تقارير مديرية التخطيط والإحصاء: الشهرية والسنوية والطارئة وتقارير المتابعة والدراسات، تُقرأ هنا مباشرة أو تُحمَّل.</p>
 
-      {err && <div className="pending"><h3>تعذّر تحميل التقارير</h3><p>{err}</p></div>}
-      {!err && !list && <div className="pending"><p>جارٍ التحميل…</p></div>}
+      {err && allList.length === 0 && <div className="pending"><h3>تعذّر تحميل التقارير</h3><p>{err}</p></div>}
 
-      {list && list.length === 0 && (
-        <div className="pending rp-empty">
-          <Glyph name="pdf" className="rp-empty__icon" />
-          <h3>لا توجد تقارير منشورة بعد</h3>
-          <p>{guest ? 'التقارير المتاحة للعموم تظهر هنا فور نشرها. قد تتوفر تقارير أخرى بعد تسجيل الدخول.' : 'يرفع مدير المنصة التقارير من مساحة العمل ← «التقارير».'}</p>
-        </div>
-      )}
-
-      {list && list.length > 0 && (
+      {allList.length > 0 && (
         <>
           {latestEmergency && cat === 'all' && hero?.id !== latestEmergency.id && (
             <button type="button" className="rp-alert" onClick={() => open(latestEmergency)}>
@@ -128,7 +140,7 @@ export default function ReportsPage({ route, guest = false }) {
 
           <nav className="rp-tabs" aria-label="أنواع التقارير">
             <button type="button" className={cat === 'all' ? 'is-on' : ''} onClick={() => setCat('all')}>
-              <Glyph name="all" />الكل<bdi dir="ltr">{fmt(list.length)}</bdi>
+              <Glyph name="all" />الكل<bdi dir="ltr">{fmt(allList.length)}</bdi>
             </button>
             {CATEGORIES.filter((c) => counts[c.id] > 0).map((c) => (
               <button key={c.id} type="button" className={`rp-tabs--${c.id}${cat === c.id ? ' is-on' : ''}`} onClick={() => setCat(c.id)}>
