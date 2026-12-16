@@ -8,7 +8,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const normGov = (s) => String(s || '').trim().replace(/[إأآ]/g, 'ا').replace(/ة$/, 'ه').replace(/\s+/g, ' ');
 
 /* ---------- عدّاد متحرك ناعم عند الظهور ---------- */
-function AnimNum({ value, duration = 700 }) {
+function AnimNum({ value, duration = 650 }) {
   const [shown, setShown] = useState(value);
   const ref = useRef(null);
   const doneRef = useRef(false);
@@ -44,34 +44,6 @@ function AnimNum({ value, duration = 700 }) {
   return <bdi ref={ref} dir="ltr">{fmt(shown)}</bdi>;
 }
 
-/* ---------- ظهور ناعم للأقسام أثناء التمرير ---------- */
-function Reveal({ children, className = '' }) {
-  const ref = useRef(null);
-  const [vis, setVis] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVis(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.06, rootMargin: '0px 0px -30px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className={`wr-reveal${vis ? ' is-in' : ''}${className ? ` ${className}` : ''}`}>
-      {children}
-    </div>
-  );
-}
-
 /* ---------- رأس القسم مع رابط مباشر قابل للنسخ ---------- */
 function SectionHead({ id, num, title, hasVideo = false, onCopySection }) {
   const [copied, setCopied] = useState(false);
@@ -81,13 +53,13 @@ function SectionHead({ id, num, title, hasVideo = false, onCopySection }) {
     setTimeout(() => setCopied(false), 1800);
   };
   return (
-    <header className="wr-sechead wr-sechead--smart">
-      <div className="wr-sechead__main">
-        {num && <span className="wr-sechead__num" dir="ltr">{num}</span>}
+    <header className="wr-sec__head wr-sec__head--smart">
+      <div className="wr-sec__head-main">
+        {num && <span className="wr-sec__num" dir="ltr">{num}</span>}
         <h2>{title}</h2>
         {hasVideo && (
           <span className="wr-pill-video" title="يحتوي هذا القسم على فيديو توثيقي">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             فيديو
           </span>
         )}
@@ -105,7 +77,7 @@ function SectionHead({ id, num, title, hasVideo = false, onCopySection }) {
   );
 }
 
-/* ---------- سلايدر صور تفاعلي متعدد الصور مع دعم السحب والمصغرات والتكبير ---------- */
+/* ---------- سلايدر صور تفاعلي متعدد الصور ---------- */
 function PhotoSlider({ slides, onZoom, title }) {
   const [idx, setIdx] = useState(0);
   const touchStartX = useRef(null);
@@ -200,7 +172,7 @@ function PhotoSlider({ slides, onZoom, title }) {
   );
 }
 
-/* ---------- بطاقة فيديو يوتيوب سينمائية (تحميل فوري عبر الواجهة) ---------- */
+/* ---------- بطاقة فيديو يوتيوب سينمائية ---------- */
 function YouTubeShowcase({ video }) {
   const [playing, setPlaying] = useState(false);
   if (!video?.youtubeId) return null;
@@ -213,7 +185,7 @@ function YouTubeShowcase({ video }) {
       <div className="wr-video__head">
         <div className="wr-video__meta">
           <span className="wr-video__tag">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             {video.tag}
           </span>
           <h3>{video.title}</h3>
@@ -371,6 +343,12 @@ function SyriaChoropleth({ basemap, data, title, unit = 'استجابة' }) {
 
 /* ---------- جدول مقارنة (تشرين الثاني مقارنة بتشرين الأول) ---------- */
 function CompareTable({ rows }) {
+  const badgeTone = (tone) => {
+    if (tone === 'good') return 'good';
+    if (tone === 'up') return 'danger';
+    if (tone === 'warn') return 'warn';
+    return 'neutral';
+  };
   return (
     <div className="wr-table-wrap">
       <table className="wr-table">
@@ -388,7 +366,7 @@ function CompareTable({ rows }) {
               <td className="wr-table__m">{r.metric}</td>
               <td className="wr-table__n" dir="ltr">{r.prev}</td>
               <td className="wr-table__n is-curr" dir="ltr">{r.curr}</td>
-              <td><span className={`wr-badge wr-badge--${r.tone}`}>{r.note}</span></td>
+              <td><span className={`wr-badge wr-badge--${badgeTone(r.tone)}`}>{r.note}</span></td>
             </tr>
           ))}
         </tbody>
@@ -424,9 +402,10 @@ function LollipopChart({ title, items, note }) {
   );
 }
 
-/* ---------- رسم شريطي أفقي ---------- */
+/* ---------- رسم شريطي أفقي (متوافق مع web-report.css) ---------- */
 function HorizontalBars({ title, items, tone = 'forest', extraCols = null }) {
   const max = Math.max(...items.map((x) => x.value), 1);
+  const fillClass = tone === 'gold' ? 'is-sand' : tone === 'red' ? 'is-red' : 'is-teal';
   return (
     <figure className="wr-fig">
       <figcaption className="wr-fig__title">{title}</figcaption>
@@ -438,17 +417,29 @@ function HorizontalBars({ title, items, tone = 'forest', extraCols = null }) {
           <span>{extraCols.c2}</span>
         </div>
       )}
-      <ul className={`wr-hbars wr-hbars--${tone}${extraCols ? ' has-cols' : ''}`}>
+      <ul className={`wr-hbars${extraCols ? ' has-cols' : ''}`}>
         {items.map((x, i) => (
           <li key={x.label}>
             <span className="wr-hbars__lbl">{x.label}</span>
-            <span className="wr-hbars__track">
-              <span className={`wr-hbars__fill${i === 0 ? ' is-top' : ''}`} style={{ width: `${Math.max(2, (x.value / max) * 100)}%` }} />
-            </span>
-            <span className="wr-hbars__val" dir="ltr">{fmt(x.value)}</span>
-            {x.share != null && <span className="wr-hbars__share" dir="ltr">{x.share}%</span>}
-            {x.cum != null && <span className="wr-hbars__share" dir="ltr">{x.cum}%</span>}
-            {x.activities != null && <span className="wr-hbars__share" dir="ltr">{x.activities}</span>}
+            <div className="wr-hbars__bar">
+              <span
+                className={`wr-hbars__fill${i > 0 ? ` ${fillClass}` : (tone === 'red' ? ' is-red' : '')}`}
+                style={{ width: `${Math.max(3, (x.value / max) * 100)}%` }}
+              />
+              {!extraCols && <b className="wr-hbars__num" dir="ltr">{fmt(x.value)}</b>}
+            </div>
+            {extraCols ? (
+              <>
+                <span className="wr-hbars__col" dir="ltr">{fmt(x.value)}</span>
+                <span className="wr-hbars__col is-accent" dir="ltr">
+                  {x.cum != null ? `${x.cum}%` : fmt(x.activities)}
+                </span>
+              </>
+            ) : (
+              <span className="wr-hbars__share" dir="ltr">
+                {x.share != null ? `${x.share}%` : ''}
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -469,11 +460,11 @@ function DonutChart({ title, total, unit, items }) {
   }, []);
 
   return (
-    <figure className="wr-fig wr-fig--donut">
+    <figure className="wr-fig">
       <figcaption className="wr-fig__title">{title}</figcaption>
       <div className="wr-donut">
         <svg viewBox="0 0 180 180" className="wr-donut__svg" role="img" aria-label={title}>
-          <circle cx="90" cy="90" r={R} fill="none" stroke="var(--rule)" strokeWidth="20" />
+          <circle cx="90" cy="90" r={R} fill="none" stroke="var(--surface-track)" strokeWidth="20" />
           {slices.map((x) => {
             const len = (x.value / sum) * C;
             const dash = `${len} ${C - len}`;
@@ -492,14 +483,14 @@ function DonutChart({ title, total, unit, items }) {
               />
             );
           })}
-          <text x="90" y="86" textAnchor="middle" className="wr-donut__total" dir="ltr">{fmt(total)}</text>
-          <text x="90" y="106" textAnchor="middle" className="wr-donut__unit">{unit}</text>
+          <text x="90" y="88" className="wr-donut__num" dir="ltr">{fmt(total)}</text>
+          <text x="90" y="108" className="wr-donut__cap">{unit}</text>
         </svg>
-        <ul className="wr-donut__legend">
-          {items.map((x, i) => (
+        <ul className="wr-donut__list">
+          {slices.map((x) => (
             <li key={x.label}>
-              <i style={{ background: colors[i % colors.length] }} />
-              <span>{x.label}</span>
+              <i style={{ background: x.color }} />
+              <span className="wr-donut__name">{x.label}</span>
               <b dir="ltr">{fmt(x.value)}</b>
               {x.share != null && <small dir="ltr">{x.share}%</small>}
             </li>
@@ -510,7 +501,7 @@ function DonutChart({ title, total, unit, items }) {
   );
 }
 
-/* ---------- رسم عمودي بسيط ---------- */
+/* ---------- رسم عمودي ---------- */
 function ColumnChart({ title, items, unit = '' }) {
   const max = Math.max(...items.map((x) => x.value), 1);
   return (
@@ -518,12 +509,12 @@ function ColumnChart({ title, items, unit = '' }) {
       <figcaption className="wr-fig__title">{title}</figcaption>
       <div className="wr-cols">
         {items.map((x, i) => (
-          <div key={x.label} className="wr-cols__col">
-            <span className="wr-cols__val" dir="ltr">{fmt(x.value)}</span>
+          <div key={x.label} className="wr-cols__item">
+            <span className="wr-cols__val" dir="ltr"><b>{fmt(x.value)}</b></span>
             <div className="wr-cols__track">
               <div
-                className={`wr-cols__bar${i < 2 ? ' is-top' : ''}`}
-                style={{ height: `${Math.max(4, (x.value / max) * 100)}%` }}
+                className={`wr-cols__bar${i < 2 ? ' is-top' : i < 5 ? ' is-mid' : ''}`}
+                style={{ height: `${Math.max(5, (x.value / max) * 100)}%` }}
               />
             </div>
             <span className="wr-cols__lbl">{x.label}</span>
@@ -561,33 +552,33 @@ function ProgressMeters({ title, items }) {
   );
 }
 
-/* ---------- مخطط مقارنة الحوادث مقابل الضحايا ---------- */
+/* ---------- مخطط مقارنة الحوادث مقابل الضحايا (Dumbbell) ---------- */
 function TrafficDumbbell({ title, items }) {
   const max = Math.max(...items.flatMap((x) => [x.accidents, x.victims]), 1);
   return (
     <figure className="wr-fig">
       <figcaption className="wr-fig__title">{title}</figcaption>
-      <div className="wr-dumb-legend">
-        <span><i className="is-a" /> عدد الحوادث</span>
-        <span><i className="is-v" /> الضحايا (إصابات ووفيات)</span>
+      <div className="wr-db__legend">
+        <span><i className="is-acc" /> عدد الحوادث</span>
+        <span><i className="is-vic" /> الضحايا (إصابات ووفيات)</span>
+        <span className="wr-db__ratio-h">ضحية / حادث</span>
       </div>
-      <ul className="wr-dumb">
+      <ul className="wr-db">
         {items.map((x) => {
           const pA = (x.accidents / max) * 100;
           const pV = (x.victims / max) * 100;
           const left = Math.min(pA, pV);
           const width = Math.abs(pV - pA);
+          const ratio = (x.victims / Math.max(1, x.accidents)).toFixed(1);
           return (
             <li key={x.area}>
-              <span className="wr-dumb__lbl">{x.area}</span>
-              <span className="wr-dumb__track">
-                <span className="wr-dumb__line" style={{ right: `${left}%`, width: `${width}%` }} />
-                <span className="wr-dumb__dot is-a" style={{ right: `${pA}%` }} title={`الحوادث: ${x.accidents}`} />
-                <span className="wr-dumb__dot is-v" style={{ right: `${pV}%` }} title={`الضحايا: ${x.victims}`} />
-              </span>
-              <span className="wr-dumb__nums" dir="ltr">
-                <b className="is-a">{x.accidents}</b> / <b className="is-v">{x.victims}</b>
-              </span>
+              <span className="wr-db__lbl">{x.area}</span>
+              <div className="wr-db__track">
+                <span className={`wr-db__line${x.victims > x.accidents ? ' is-gold' : ' is-red'}`} style={{ insetInlineStart: `${left}%`, width: `${width}%` }} />
+                <span className="wr-db__pt is-acc" style={{ insetInlineStart: `${pA}%` }} title={`الحوادث: ${x.accidents}`} />
+                <span className="wr-db__pt is-vic" style={{ insetInlineStart: `${pV}%` }} title={`الضحايا: ${x.victims}`} />
+              </div>
+              <span className={`wr-db__ratio${Number(ratio) >= 1.5 ? ' is-high' : ''}`} dir="ltr">{ratio}</span>
             </li>
           );
         })}
@@ -602,9 +593,9 @@ function PairedBarChart({ title, items }) {
   return (
     <figure className="wr-fig">
       <figcaption className="wr-fig__title">{title}</figcaption>
-      <div className="wr-dumb-legend">
-        <span><i className="is-a" /> المسح والإزالة</span>
-        <span><i className="is-v" /> جلسات التوعية</span>
+      <div className="wr-db__legend">
+        <span><i className="is-acc" /> المسح والإزالة</span>
+        <span><i className="is-vic" /> جلسات التوعية</span>
       </div>
       <ul className="wr-paired">
         {items.map((x) => (
@@ -612,12 +603,12 @@ function PairedBarChart({ title, items }) {
             <span className="wr-paired__lbl">{x.label}</span>
             <div className="wr-paired__bars">
               <div className="wr-paired__row">
-                <span className="wr-paired__fill is-a" style={{ width: `${Math.max(2, (x.ops / max) * 100)}%` }} />
+                <span className="wr-paired__fill is-a" style={{ width: `${Math.max(3, (x.ops / max) * 100)}%` }} />
                 <b dir="ltr">{x.ops}</b>
               </div>
               {x.sessions > 0 && (
                 <div className="wr-paired__row">
-                  <span className="wr-paired__fill is-v" style={{ width: `${Math.max(2, (x.sessions / max) * 100)}%` }} />
+                  <span className="wr-paired__fill is-v" style={{ width: `${Math.max(3, (x.sessions / max) * 100)}%` }} />
                   <b dir="ltr">{x.sessions}</b>
                 </div>
               )}
@@ -652,8 +643,8 @@ function Lightbox({ state, onClose, onChange }) {
 
   return (
     <div className="wr-lightbox" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="wr-lightbox__inner" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="wr-lightbox__close" onClick={onClose} aria-label="إغلاق">×</button>
+      <figure onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="wr-lightbox__x" onClick={onClose} aria-label="إغلاق">×</button>
         {multi && (
           <>
             <button
@@ -671,11 +662,11 @@ function Lightbox({ state, onClose, onChange }) {
           </>
         )}
         <img src={cur.src} alt={cur.caption} />
-        <div className="wr-lightbox__foot">
-          <p>{cur.caption}</p>
-          {multi && <span dir="ltr">{index + 1} / {slides.length}</span>}
-        </div>
-      </div>
+        <figcaption className="wr-lightbox__foot">
+          <span>{cur.caption}</span>
+          {multi && <b dir="ltr">{index + 1} / {slides.length}</b>}
+        </figcaption>
+      </figure>
     </div>
   );
 }
@@ -707,7 +698,7 @@ function QuickJumpModal({ onClose, toc, activeId, onJump }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن فصل أو موضوع (مثلاً: التنين البحري، سقوبين، قويق، الزلازل)…"
+            placeholder="ابحث عن فصل أو موضوع (التنين البحري، سقوبين، قويق، الزلازل)…"
           />
           <button type="button" className="wr-jump__esc" onClick={onClose}>ESC</button>
         </div>
@@ -816,191 +807,181 @@ export default function OprNov2026Report({ onBack }) {
     <div className="wr wr--v2">
       {/* شريط تقدّم القراءة الذكي */}
       <div className="wr-progress" aria-hidden="true">
-        <div className="wr-progress__bar" style={{ width: `${progress}%` }} />
+        <span style={{ width: `${progress}%` }} />
       </div>
 
-      {/* شريط علوي ثابت للتنقل والمشاركة */}
-      <div className="wr-topbar">
-        <div className="wr-topbar__inner">
-          <button type="button" className="wr-btn wr-btn--ghost" onClick={onBack}>
-            <Icon name="arrowLeft" size={16} />
-            <span>مكتبة التقارير</span>
-          </button>
-          <div className="wr-topbar__title">
-            <span>{D.title}</span>
-            <b>{D.month}</b>
-          </div>
-          <div className="wr-topbar__actions">
-            <button type="button" className="wr-btn wr-btn--jump" onClick={() => setJumpOpen(true)} title="بحث وقفز سريع (Ctrl+K)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-              </svg>
-              <span>تنقّل سريع</span>
-              <kbd dir="ltr">Ctrl K</kbd>
-            </button>
-            <button type="button" className="wr-btn wr-btn--share" onClick={() => copyLink()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-              </svg>
-              <span>{copied ? 'تم نسخ الرابط' : 'مشاركة'}</span>
-            </button>
-            <button type="button" className="wr-btn wr-btn--print" onClick={() => window.print()}>
-              <Icon name="print" size={16} />
-              <span>طباعة PDF</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* غلاف سينمائي مطوّر */}
+      {/* الغلاف الرقمي السينمائي داخل .shell بمسافات مضبوطة */}
       <header className="wr-hero wr-hero--v2">
         <div className="wr-hero__bg" style={{ backgroundImage: `url(${D.coverPhoto})` }} aria-hidden="true" />
         <div className="wr-hero__scrim" aria-hidden="true" />
-        <div className="wr-hero__inner">
-          <div className="wr-hero__brand">
-            <img src="/emblem-white.svg" alt="" className="wr-hero__emblem" />
+
+        <div className="shell wr-hero__inner">
+          <div className="wr-hero__top">
+            <button type="button" className="wr-back" onClick={onBack}>
+              ← مكتبة التقارير
+            </button>
+            <div className="wr-hero__actions">
+              <button type="button" className="wr-act wr-act--ghost" onClick={() => setJumpOpen(true)} title="بحث وقفز سريع (Ctrl+K)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                <span>تنقّل سريع</span>
+                <kbd className="wr-kbd" dir="ltr">Ctrl K</kbd>
+              </button>
+              <button type="button" className="wr-act" onClick={() => copyLink()}>
+                <span>{copied ? 'تم نسخ الرابط ✓' : 'مشاركة الرابط'}</span>
+              </button>
+              <button type="button" className="wr-act wr-act--ghost" onClick={() => window.print()}>
+                <Icon name="print" />
+                <span>طباعة PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="wr-hero__grid">
             <div>
-              <p className="wr-hero__eyebrow">{D.eyebrow}</p>
+              <div className="wr-hero__brand">
+                <img src="/emblem-white.svg" alt="" />
+                <span>{D.eyebrow}</span>
+              </div>
               <span className="wr-hero__badge">تقرير شهري تفاعلي · 27 صورة ميدانية · توثيق مرئي</span>
+              <h1>{D.title} — {D.month}</h1>
+              <p className="wr-hero__sub">{D.executive.lead}</p>
+              <div className="wr-hero__cta">
+                <button type="button" className="wr-cta-primary" onClick={() => jumpTo('overview-kpi')}>
+                  ابدأ استعراض التقرير ↓
+                </button>
+                <button type="button" className="wr-cta-secondary" onClick={() => jumpTo('video-waterspout')}>
+                  ▶ مشاهدة المناورة الميدانية الكبرى
+                </button>
+              </div>
             </div>
-          </div>
-          <h1 className="wr-hero__title">
-            {D.title}
-            <span>{D.month}</span>
-          </h1>
-          <p className="wr-hero__lead">{D.executive.lead}</p>
-          <div className="wr-hero__stats">
-            <div>
-              <strong dir="ltr"><AnimNum value={D.totalResponses} /></strong>
-              <span>إجمالي عمليات الاستجابة</span>
+
+            <div className="wr-hero__stats">
+              <div className="wr-hero__stat wr-hero__stat--main">
+                <span>إجمالي عمليات الاستجابة</span>
+                <strong dir="ltr"><AnimNum value={D.totalResponses} /></strong>
+                <small>عبر 14 محافظة سورية خلال {D.month}</small>
+              </div>
+              <div className="wr-hero__stat">
+                <span>تم إنقاذهم ومساعدتهم</span>
+                <strong dir="ltr"><AnimNum value={D.totalRescued} /></strong>
+                <small>شخصاً في مختلف المهام</small>
+              </div>
+              <div className="wr-hero__stat">
+                <span>انتشال ونقل الجثامين</span>
+                <strong dir="ltr"><AnimNum value={D.totalRecovered} /></strong>
+                <small>متوفياً خلال الشهر</small>
+              </div>
             </div>
-            <div>
-              <strong dir="ltr"><AnimNum value={D.totalRescued} /></strong>
-              <span>شخص تم إنقاذهم ومساعدتهم</span>
-            </div>
-            <div>
-              <strong dir="ltr"><AnimNum value={D.totalRecovered} /></strong>
-              <span>جثمان تم انتشالهم ونقلهم</span>
-            </div>
-            <div>
-              <strong dir="ltr">14</strong>
-              <span>محافظة سورية مغطّاة</span>
-            </div>
-          </div>
-          <div className="wr-hero__cta">
-            <button type="button" className="wr-cta-primary" onClick={() => jumpTo('overview-kpi')}>
-              ابدأ استعراض التقرير ↓
-            </button>
-            <button type="button" className="wr-cta-secondary" onClick={() => jumpTo('video-waterspout')}>
-              ▶ مشاهدة المناورة الميدانية الكبرى
-            </button>
           </div>
         </div>
       </header>
 
-      {/* الهيكل الرئيسي: متصفح ذكي جانبي + محتوى التقرير */}
-      <div className="wr-body">
-        <aside className="wr-toc wr-toc--v2" aria-label="فهرس التقرير الذكي">
-          <div className="wr-toc__head">
-            <span className="wr-toc__title">مُتصفّح التقرير</span>
-            <span className="wr-toc__pct" dir="ltr">{progress}%</span>
+      {/* الهيكل الرئيسي داخل .shell.wr-layout: فهرس جانبي (248px) + محتوى تحريري (1fr) دون أي تداخل */}
+      <div className="shell wr-layout">
+        <aside className="wr-toc" aria-label="فهرس التقرير الذكي">
+          <div className="wr-toc__box">
+            <div className="wr-toc__head wr-toc__head--v2">
+              <span>مُتصفّح التقرير</span>
+              <span className="wr-toc__pct" dir="ltr">{progress}%</span>
+            </div>
+            <div className="wr-toc__meter" aria-hidden="true">
+              <i style={{ width: `${progress}%` }} />
+            </div>
+            <nav>
+              {D.toc.map((t) => {
+                const hasVid = t.id === 'executive' || t.id === 'sec-1-2';
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`wr-toc__item${t.group ? ' is-group' : ''}${activeId === t.id ? ' is-on' : ''}`}
+                    onClick={() => jumpTo(t.id)}
+                  >
+                    {t.num && <span className="wr-toc__num" dir="ltr">{t.num}</span>}
+                    <span className="wr-toc__lbl">{t.label}</span>
+                    {hasVid && <em className="wr-toc__vdot" title="يحتوي فيديو">▶</em>}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <div className="wr-toc__meter" aria-hidden="true">
-            <i style={{ width: `${progress}%` }} />
-          </div>
-          <nav>
-            {D.toc.map((t) => {
-              const hasVid = t.id === 'executive' || t.id === 'sec-1-2';
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`wr-toc__item${t.group ? ' is-group' : ''}${activeId === t.id ? ' is-on' : ''}`}
-                  onClick={() => jumpTo(t.id)}
-                >
-                  {t.num && <b dir="ltr">{t.num}</b>}
-                  <span className="wr-toc__lbl">{t.label}</span>
-                  {hasVid && <em className="wr-toc__vdot" title="يحتوي فيديو">▶</em>}
-                </button>
-              );
-            })}
-          </nav>
         </aside>
 
-        <main className="wr-main">
-          {/* مؤشر الاستجابات الرئيسية */}
-          <Reveal>
-            <section id="overview-kpi" className="wr-sec">
-              <SectionHead id="overview-kpi" title={`مؤشر الاستجابات الرئيسية خلال شهر ${D.month}`} onCopySection={copyLink} />
-              <div className="wr-kpi-grid">
-                {D.keyIndex.map((k) => (
+        <main className="wr-body">
+          {/* مؤشر الاستجابات الرئيسية — شبكة بطاقات احترافية */}
+          <section id="overview-kpi" className="wr-sec">
+            <SectionHead id="overview-kpi" title={`مؤشر الاستجابات الرئيسية خلال شهر ${D.month}`} onCopySection={copyLink} />
+            <div className="wr-kpis">
+              {D.keyIndex.map((k) => {
+                const deltaCls = k.tone === 'down' ? 'wr-kpi__delta--down'
+                  : k.tone === 'up' ? 'wr-kpi__delta--danger'
+                    : 'wr-kpi__delta--neutral';
+                return (
                   <article key={k.label} className={`wr-kpi wr-kpi--${k.tone}`}>
                     <div className="wr-kpi__top">
-                      <strong className="wr-kpi__num" dir="ltr"><AnimNum value={k.value} /></strong>
-                      <span className={`wr-kpi__delta is-${k.tone}`} dir="ltr">{k.delta}</span>
+                      <span className="wr-kpi__share" dir="ltr">{k.share}</span>
+                      <span className={`wr-kpi__pill ${deltaCls}`} dir="ltr">{k.delta}</span>
                     </div>
-                    <h3 className="wr-kpi__label">{k.label}</h3>
-                    <div className="wr-kpi__foot">
-                      <span>نسبتها من الإجمالي</span>
-                      <b dir="ltr">{k.share}</b>
-                    </div>
-                    {k.sub && <p className="wr-kpi__sub">{k.sub}</p>}
+                    <strong className="wr-kpi__val" dir="ltr"><AnimNum value={k.value} /></strong>
+                    <span className="wr-kpi__lbl">{k.label}</span>
+                    <span className="wr-kpi__foot">
+                      {k.sub || 'مقارنة بالشهر الماضي'}
+                    </span>
                   </article>
-                ))}
-              </div>
-            </section>
-          </Reveal>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* الملخص التنفيذي + المناورة الميدانية الكبرى (فيديو + سلايدر) */}
-          <Reveal>
-            <section id="executive" className="wr-sec">
-              <SectionHead id="executive" title="الملخص التنفيذي وأبرز الحوادث" hasVideo onCopySection={copyLink} />
-              <p className="wr-prose wr-prose--lead">{D.executive.lead}</p>
-              <p className="wr-prose">{D.executive.p2}</p>
+          {/* الملخص التنفيذي + المناورة الميدانية الكبرى */}
+          <section id="executive" className="wr-sec">
+            <SectionHead id="executive" title="الملخص التنفيذي وأبرز الحوادث" hasVideo onCopySection={copyLink} />
+            <p className="wr-lead">{D.executive.lead}</p>
+            <p>{D.executive.p2}</p>
 
-              <LollipopChart
-                title="الشكل (1) أعداد الاستجابات حسب النوع"
-                items={D.executive.byType}
-              />
+            <LollipopChart
+              title="الشكل (1) أعداد الاستجابات حسب النوع"
+              items={D.executive.byType}
+            />
 
-              <SyriaChoropleth
-                basemap={basemap}
-                data={D.executive.byGov}
-                title="الشكل (2) التوزع الجغرافي لأعداد الاستجابات حسب المحافظات"
-              />
-              <p className="wr-prose">{D.executive.govNote}</p>
+            <SyriaChoropleth
+              basemap={basemap}
+              data={D.executive.byGov}
+              title="الشكل (2) التوزع الجغرافي لأعداد الاستجابات حسب المحافظات"
+            />
+            <p>{D.executive.govNote}</p>
 
-              <div className="wr-cross-grid">
-                {D.executive.crossPills.map((c) => (
-                  <div key={c.label} className="wr-cross">
-                    <strong dir="ltr">{c.value}</strong>
-                    <span>{c.label}</span>
-                    <small>{c.sub}</small>
-                  </div>
-                ))}
-              </div>
+            <div className="wr-mini-grid">
+              {D.executive.crossPills.map((c) => (
+                <div key={c.label} className="wr-mini">
+                  <strong dir="ltr">{c.value}</strong>
+                  <span>{c.label}</span>
+                  <small className="wr-mini__sub">{c.sub}</small>
+                </div>
+              ))}
+            </div>
 
-              {/* إبراز المناورة الميدانية الكبرى: الشاهقة البحرية (التنين البحري) */}
-              <div id="video-waterspout" className="wr-spotlight">
-                <span className="wr-spotlight__kicker">الحدث الميداني الأبرز خلال الشهر</span>
-                <h3 className="wr-spotlight__title">المناورة الميدانية لمحاكاة الاستجابة لظاهرة الشاهقة البحرية (التنين البحري)</h3>
-                <p className="wr-prose">{D.executive.drillText}</p>
-                <YouTubeShowcase video={D.videos.waterspout} />
-                <PhotoSlider slides={D.executive.drillSlides} onZoom={setLightbox} title="صور المناورة الميدانية للشاهقة البحرية" />
-              </div>
+            {/* إبراز المناورة الميدانية الكبرى */}
+            <div id="video-waterspout" className="wr-spotlight">
+              <span className="wr-spotlight__kicker">الحدث الميداني الأبرز خلال الشهر</span>
+              <h3 className="wr-spotlight__title">المناورة الميدانية لمحاكاة الاستجابة لظاهرة الشاهقة البحرية (التنين البحري)</h3>
+              <p>{D.executive.drillText}</p>
+              <YouTubeShowcase video={D.videos.waterspout} />
+              <PhotoSlider slides={D.executive.drillSlides} onZoom={setLightbox} title="صور المناورة الميدانية للشاهقة البحرية" />
+            </div>
 
-              <h3 className="wr-subhead">أبرز الحوادث الميدانية خلال شهر {D.month}</h3>
-              <div className="wr-highlights">
-                {D.executive.highlights.map((h) => (
-                  <article key={h.tag} className={`wr-hi wr-hi--${h.tone}`}>
-                    <span className="wr-hi__tag">{h.tag}</span>
-                    <p>{h.text}</p>
-                  </article>
-                ))}
-              </div>
-            </section>
-          </Reveal>
+            <h3 className="wr-subh">أبرز الحوادث الميدانية خلال شهر {D.month}</h3>
+            <div className="wr-incidents">
+              {D.executive.highlights.map((h) => (
+                <article key={h.tag} className={`wr-inc wr-inc--${h.tone}`}>
+                  <span className="wr-inc__tag">{h.tag}</span>
+                  <p>{h.text}</p>
+                </article>
+              ))}
+            </div>
+          </section>
 
           {/* القسم 1: عمليات الاستجابة */}
           <div id="sec-1" className="wr-chapter">
@@ -1012,119 +993,103 @@ export default function OprNov2026Report({ onBack }) {
           </div>
 
           {/* 1.1 */}
-          <Reveal>
-            <section id="sec-1-1" className="wr-sec">
-              <SectionHead id="sec-1-1" num="1.1" title="الاستجابة للهجمات والحوادث الأمنية" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec11.intro}</p>
-              <CompareTable rows={D.sec11.compare} />
-              <p className="wr-prose">{D.sec11.analysis}</p>
-              <HorizontalBars title="الشكل (3) توزع الاستجابات حسب نوع الانفجار والحادث" items={D.sec11.types} tone="red" />
-              <PhotoSlider slides={D.sec11.slides} onZoom={setLightbox} />
-            </section>
-          </Reveal>
+          <section id="sec-1-1" className="wr-sec">
+            <SectionHead id="sec-1-1" num="1.1" title="الاستجابة للهجمات والحوادث الأمنية" onCopySection={copyLink} />
+            <p>{D.sec11.intro}</p>
+            <CompareTable rows={D.sec11.compare} />
+            <p>{D.sec11.analysis}</p>
+            <HorizontalBars title="الشكل (3) توزع الاستجابات حسب نوع الانفجار والحادث" items={D.sec11.types} tone="red" />
+            <PhotoSlider slides={D.sec11.slides} onZoom={setLightbox} />
+          </section>
 
-          {/* 1.2 عمليات الإطفاء + فيديو حريق معمل الإسفنج في سقوبين */}
-          <Reveal>
-            <section id="sec-1-2" className="wr-sec">
-              <SectionHead id="sec-1-2" num="1.2" title="عمليات الإطفاء" hasVideo onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec12.intro}</p>
-              <CompareTable rows={D.sec12.compare} />
-              <p className="wr-prose">{D.sec12.analysis}</p>
+          {/* 1.2 عمليات الإطفاء */}
+          <section id="sec-1-2" className="wr-sec">
+            <SectionHead id="sec-1-2" num="1.2" title="عمليات الإطفاء" hasVideo onCopySection={copyLink} />
+            <p>{D.sec12.intro}</p>
+            <CompareTable rows={D.sec12.compare} />
+            <p>{D.sec12.analysis}</p>
 
-              <YouTubeShowcase video={D.videos.saqoubinFire} />
-              <PhotoSlider slides={D.sec12.slides} onZoom={setLightbox} title="صور عمليات الإطفاء" />
+            <YouTubeShowcase video={D.videos.saqoubinFire} />
+            <PhotoSlider slides={D.sec12.slides} onZoom={setLightbox} title="صور عمليات الإطفاء" />
 
-              <HorizontalBars title="الشكل (4) أسباب الحرائق (المعروفة السبب: 549 حريقاً)" items={D.sec12.causes} tone="gold" />
-              <p className="wr-prose">{D.sec12.causesNote}</p>
+            <HorizontalBars title="الشكل (4) أسباب الحرائق (المعروفة السبب: 549 حريقاً)" items={D.sec12.causes} tone="gold" />
+            <p>{D.sec12.causesNote}</p>
 
-              <HorizontalBars title="الشكل (5) توزع الحرائق حسب المحافظات" items={D.sec12.byGov} tone="forest" />
-              <p className="wr-prose">{D.sec12.burnedNote}</p>
-            </section>
-          </Reveal>
+            <HorizontalBars title="الشكل (5) توزع الحرائق حسب المحافظات" items={D.sec12.byGov} tone="forest" />
+            <p>{D.sec12.burnedNote}</p>
+          </section>
 
           {/* 1.3 الإنقاذ البارد */}
-          <Reveal>
-            <section id="sec-1-3" className="wr-sec">
-              <SectionHead id="sec-1-3" num="1.3" title="عمليات الإنقاذ البارد" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec13.intro}</p>
-              <CompareTable rows={D.sec13.compare} />
-              <HorizontalBars title="الشكل (6) توزع عمليات الإنقاذ البارد حسب النوع" items={D.sec13.types} tone="forest" />
-              <p className="wr-prose">{D.sec13.stories}</p>
-              <ColumnChart title="توزع عمليات الإنقاذ البارد حسب المحافظات" items={D.sec13.byGov} />
-            </section>
-          </Reveal>
+          <section id="sec-1-3" className="wr-sec">
+            <SectionHead id="sec-1-3" num="1.3" title="عمليات الإنقاذ البارد" onCopySection={copyLink} />
+            <p>{D.sec13.intro}</p>
+            <CompareTable rows={D.sec13.compare} />
+            <HorizontalBars title="الشكل (6) توزع عمليات الإنقاذ البارد حسب النوع" items={D.sec13.types} tone="forest" />
+            <p>{D.sec13.stories}</p>
+            <ColumnChart title="توزع عمليات الإنقاذ البارد حسب المحافظات" items={D.sec13.byGov} />
+          </section>
 
           {/* 1.4 حوادث المرور */}
-          <Reveal>
-            <section id="sec-1-4" className="wr-sec">
-              <SectionHead id="sec-1-4" num="1.4" title="الاستجابة لحوادث المرور" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec14.intro}</p>
-              <CompareTable rows={D.sec14.compare} />
+          <section id="sec-1-4" className="wr-sec">
+            <SectionHead id="sec-1-4" num="1.4" title="الاستجابة لحوادث المرور" onCopySection={copyLink} />
+            <p>{D.sec14.intro}</p>
+            <CompareTable rows={D.sec14.compare} />
 
-              <div className="wr-two-col">
-                <DonutChart title="توزع المصابين في حوادث السير" total={660} unit="مصاب" items={D.sec14.injured} />
-                <DonutChart title="توزع الوفيات في حوادث السير" total={27} unit="وفاة" items={D.sec14.deaths} />
-              </div>
+            <div className="wr-split">
+              <DonutChart title="توزع المصابين في حوادث السير" total={660} unit="مصاب" items={D.sec14.injured} />
+              <DonutChart title="توزع الوفيات في حوادث السير" total={27} unit="وفاة" items={D.sec14.deaths} />
+            </div>
 
-              <TrafficDumbbell title="الشكل (8) أكثر المناطق التي شهدت حوادث سير وضحايا" items={D.sec14.topAreas} />
-              <PhotoSlider slides={D.sec14.slides} onZoom={setLightbox} title="صور الاستجابة لحوادث السير" />
-            </section>
-          </Reveal>
+            <TrafficDumbbell title="الشكل (8) أكثر المناطق التي شهدت حوادث سير وضحايا" items={D.sec14.topAreas} />
+            <PhotoSlider slides={D.sec14.slides} onZoom={setLightbox} title="صور الاستجابة لحوادث السير" />
+          </section>
 
           {/* 1.5 حوادث الغرق */}
-          <Reveal>
-            <section id="sec-1-5" className="wr-sec">
-              <SectionHead id="sec-1-5" num="1.5" title="الاستجابة لحوادث الغرق" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec15.intro}</p>
-              <CompareTable rows={D.sec15.compare} />
-              <div className="wr-two-col">
-                <DonutChart title="الشكل (9) توزع حالات الغرق حسب المكان" total={15} unit="حالة" items={D.sec15.locations} />
-                <HorizontalBars title="الشكل (10) أسباب الغرق" items={D.sec15.causes} tone="gold" />
-              </div>
-              <PhotoSlider slides={D.sec15.slides} onZoom={setLightbox} />
-            </section>
-          </Reveal>
+          <section id="sec-1-5" className="wr-sec">
+            <SectionHead id="sec-1-5" num="1.5" title="الاستجابة لحوادث الغرق" onCopySection={copyLink} />
+            <p>{D.sec15.intro}</p>
+            <CompareTable rows={D.sec15.compare} />
+            <div className="wr-split">
+              <DonutChart title="الشكل (9) توزع حالات الغرق حسب المكان" total={15} unit="حالة" items={D.sec15.locations} />
+              <HorizontalBars title="الشكل (10) أسباب الغرق" items={D.sec15.causes} tone="gold" />
+            </div>
+            <PhotoSlider slides={D.sec15.slides} onZoom={setLightbox} />
+          </section>
 
           {/* 1.6 عمليات الإسعاف */}
-          <Reveal>
-            <section id="sec-1-6" className="wr-sec">
-              <SectionHead id="sec-1-6" num="1.6" title="عمليات الإسعاف" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec16.intro}</p>
-              <CompareTable rows={D.sec16.compare} />
-              <DonutChart title="الشكل (11) مستفيدو الإسعاف حسب الفئة" total={1708} unit="مستفيد" items={D.sec16.beneficiaries} />
-              <HorizontalBars
-                title="الشكل (12) أنماط عمليات الإسعاف الأكثر شيوعاً (مع النسبة التراكمية)"
-                items={D.sec16.patterns}
-                tone="forest"
-                extraCols={{ name: 'نمط الخدمة', bar: '', c1: 'العدد', c2: 'التراكمي' }}
-              />
-              <PhotoSlider slides={D.sec16.slides} onZoom={setLightbox} />
-            </section>
-          </Reveal>
+          <section id="sec-1-6" className="wr-sec">
+            <SectionHead id="sec-1-6" num="1.6" title="عمليات الإسعاف" onCopySection={copyLink} />
+            <p>{D.sec16.intro}</p>
+            <CompareTable rows={D.sec16.compare} />
+            <DonutChart title="الشكل (11) مستفيدو الإسعاف حسب الفئة" total={1708} unit="مستفيد" items={D.sec16.beneficiaries} />
+            <HorizontalBars
+              title="الشكل (12) أنماط عمليات الإسعاف الأكثر شيوعاً (مع النسبة التراكمية)"
+              items={D.sec16.patterns}
+              tone="forest"
+              extraCols={{ name: 'نمط الخدمة', bar: '', c1: 'العدد', c2: 'التراكمي' }}
+            />
+            <PhotoSlider slides={D.sec16.slides} onZoom={setLightbox} />
+          </section>
 
           {/* 1.7 وسم الأماكن الخطرة */}
-          <Reveal>
-            <section id="sec-1-7" className="wr-sec">
-              <SectionHead id="sec-1-7" num="1.7" title="وسم الأماكن الخطرة" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec17.intro}</p>
-              <CompareTable rows={D.sec17.compare} />
-              <SyriaChoropleth
-                basemap={basemap}
-                data={D.sec17.byGov}
-                title="الشكل (13) التوزع الجغرافي لعمليات وسم الأماكن الخطرة"
-                unit="عملية وسم"
-              />
-            </section>
-          </Reveal>
+          <section id="sec-1-7" className="wr-sec">
+            <SectionHead id="sec-1-7" num="1.7" title="وسم الأماكن الخطرة" onCopySection={copyLink} />
+            <p>{D.sec17.intro}</p>
+            <CompareTable rows={D.sec17.compare} />
+            <SyriaChoropleth
+              basemap={basemap}
+              data={D.sec17.byGov}
+              title="الشكل (13) التوزع الجغرافي لعمليات وسم الأماكن الخطرة"
+              unit="عملية وسم"
+            />
+          </section>
 
           {/* 1.8 الإجلاء وقوافل العودة */}
-          <Reveal>
-            <section id="sec-1-8" className="wr-sec">
-              <SectionHead id="sec-1-8" num="1.8" title="عمليات الإجلاء وقوافل العودة" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec18.intro}</p>
-              <PhotoSlider slides={D.sec18.slides} onZoom={setLightbox} />
-            </section>
-          </Reveal>
+          <section id="sec-1-8" className="wr-sec">
+            <SectionHead id="sec-1-8" num="1.8" title="عمليات الإجلاء وقوافل العودة" onCopySection={copyLink} />
+            <p>{D.sec18.intro}</p>
+            <PhotoSlider slides={D.sec18.slides} onZoom={setLightbox} />
+          </section>
 
           {/* القسم 2: تعزيز المرونة المجتمعية */}
           <div id="sec-2" className="wr-chapter">
@@ -1135,123 +1100,109 @@ export default function OprNov2026Report({ onBack }) {
             </div>
           </div>
 
-          {/* 2.1 الأعمال الخدمية والأنقاض وقويق */}
-          <Reveal>
-            <section id="sec-2-1" className="wr-sec">
-              <SectionHead id="sec-2-1" num="2.1" title="الأعمال الخدمية ومشاريع الأنقاض ونهر قويق" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec21.intro}</p>
-              <CompareTable rows={D.sec21.compare} />
-              <ColumnChart title="الشكل (14) توزع الأعمال الخدمية وتعزيز المرونة المجتمعية حسب المحافظات" items={D.sec21.byGov} />
-              <HorizontalBars title="الشكل (15) توزع الأعمال الخدمية بحسب قطاع الاستجابة" items={D.sec21.sectors} tone="forest" />
-              <PhotoSlider slides={D.sec21.stormSlides} onZoom={setLightbox} title="صور الاستجابة للمنخفضات المطرية" />
+          {/* 2.1 الأعمال الخدمية */}
+          <section id="sec-2-1" className="wr-sec">
+            <SectionHead id="sec-2-1" num="2.1" title="الأعمال الخدمية ومشاريع الأنقاض ونهر قويق" onCopySection={copyLink} />
+            <p>{D.sec21.intro}</p>
+            <CompareTable rows={D.sec21.compare} />
+            <ColumnChart title="الشكل (14) توزع الأعمال الخدمية وتعزيز المرونة المجتمعية حسب المحافظات" items={D.sec21.byGov} />
+            <HorizontalBars title="الشكل (15) توزع الأعمال الخدمية بحسب قطاع الاستجابة" items={D.sec21.sectors} tone="forest" />
+            <PhotoSlider slides={D.sec21.stormSlides} onZoom={setLightbox} title="صور الاستجابة للمنخفضات المطرية" />
 
-              <h3 className="wr-subhead">مشروع إزالة الأنقاض «سبل» وإعادة التدوير</h3>
-              <p className="wr-prose">{D.sec21.rubbleNote}</p>
-              <HorizontalBars
-                title={`الشكل (16) كمية الأنقاض المرحّلة ضمن مشروع إزالة الأنقاض — الإجمالي ${fmt(D.sec21.rubbleTotal)} م³`}
-                items={D.sec21.rubbleByGov}
-                tone="gold"
-              />
+            <h3 className="wr-subh">مشروع إزالة الأنقاض «سبل» وإعادة التدوير</h3>
+            <p>{D.sec21.rubbleNote}</p>
+            <HorizontalBars
+              title={`الشكل (16) كمية الأنقاض المرحّلة ضمن مشروع إزالة الأنقاض — الإجمالي ${fmt(D.sec21.rubbleTotal)} م³`}
+              items={D.sec21.rubbleByGov}
+              tone="gold"
+            />
 
-              <h3 className="wr-subhead">مشروع الاستجابة لفيضان نهر قويق والسيحة</h3>
-              <ProgressMeters title="الشكل (17) مؤشرات التقدم في مشروع السيحة (المنفّذ مقابل المخطط)" items={D.sec21.sihaProgress} />
-              <PhotoSlider slides={D.sec21.rubbleSlides} onZoom={setLightbox} title="صور مشاريع الأنقاض ونهر قويق والسيحة" />
-            </section>
-          </Reveal>
+            <h3 className="wr-subh">مشروع الاستجابة لفيضان نهر قويق والسيحة</h3>
+            <ProgressMeters title="الشكل (17) مؤشرات التقدم في مشروع السيحة (المنفّذ مقابل المخطط)" items={D.sec21.sihaProgress} />
+            <PhotoSlider slides={D.sec21.rubbleSlides} onZoom={setLightbox} title="صور مشاريع الأنقاض ونهر قويق والسيحة" />
+          </section>
 
           {/* 2.2 التدريب والتوعية */}
-          <Reveal>
-            <section id="sec-2-2" className="wr-sec">
-              <SectionHead id="sec-2-2" num="2.2" title="التدريب العملياتي والتوعية" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec22.intro}</p>
-              <HorizontalBars title="الشكل (18) الدورات والتدريبات المنفذة (50 تدريباً · 1,267 مستفيداً)" items={D.sec22.trainings} tone="forest" />
-              <PhotoSlider slides={D.sec22.slides} onZoom={setLightbox} />
+          <section id="sec-2-2" className="wr-sec">
+            <SectionHead id="sec-2-2" num="2.2" title="التدريب العملياتي والتوعية" onCopySection={copyLink} />
+            <p>{D.sec22.intro}</p>
+            <HorizontalBars title="الشكل (18) الدورات والتدريبات المنفذة (50 تدريباً · 1,267 مستفيداً)" items={D.sec22.trainings} tone="forest" />
+            <PhotoSlider slides={D.sec22.slides} onZoom={setLightbox} />
 
-              <h3 className="wr-subhead">توزع حملات التوعية المجتمعية حسب الموضوع (324 حملة · 16,659 مستفيداً)</h3>
-              <div className="wr-table-wrap">
-                <table className="wr-table">
-                  <thead>
-                    <tr>
-                      <th>موضوع الحملة</th>
-                      <th>عدد الحملات</th>
-                      <th>عدد المستفيدين</th>
-                      <th>متوسط المستفيدين للحملة</th>
+            <h3 className="wr-subh">توزع حملات التوعية المجتمعية حسب الموضوع (324 حملة · 16,659 مستفيداً)</h3>
+            <div className="wr-table-wrap">
+              <table className="wr-table">
+                <thead>
+                  <tr>
+                    <th>موضوع الحملة</th>
+                    <th>عدد الحملات</th>
+                    <th>عدد المستفيدين</th>
+                    <th>متوسط المستفيدين للحملة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {D.sec22.campaigns.map((c) => (
+                    <tr key={c.topic}>
+                      <td className="wr-table__m">{c.topic}</td>
+                      <td className="wr-table__n" dir="ltr">{fmt(c.sessions)}</td>
+                      <td className="wr-table__n is-curr" dir="ltr">{fmt(c.people)}</td>
+                      <td className="wr-table__n" dir="ltr">{fmt(c.avg)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {D.sec22.campaigns.map((c) => (
-                      <tr key={c.topic}>
-                        <td className="wr-table__m">{c.topic}</td>
-                        <td className="wr-table__n" dir="ltr">{fmt(c.sessions)}</td>
-                        <td className="wr-table__n is-curr" dir="ltr">{fmt(c.people)}</td>
-                        <td className="wr-table__n" dir="ltr">{fmt(c.avg)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </Reveal>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           {/* 2.3 الإغاثة الطارئة */}
-          <Reveal>
-            <section id="sec-2-3" className="wr-sec">
-              <SectionHead id="sec-2-3" num="2.3" title="إدارة الإغاثة الطارئة" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec23.intro}</p>
-              <div className="wr-two-col">
-                <HorizontalBars title="الشكل (19) توزع أعمال الإغاثة الطارئة حسب المحافظة" items={D.sec23.byGov} tone="forest" />
-                <HorizontalBars title="الشكل (20) توزع أعمال الإغاثة حسب القطاع الإنساني" items={D.sec23.sectors} tone="gold" />
-              </div>
-              <PhotoSlider slides={D.sec23.slides} onZoom={setLightbox} />
-              <HorizontalBars
-                title="الشكل (21) أعداد الأسر المستفيدة والأنشطة حسب مقدمي الخدمة"
-                items={D.sec23.providers}
-                tone="forest"
-                extraCols={{ name: 'مقدّم الخدمة', bar: '', c1: 'الأسر', c2: 'الأنشطة' }}
-              />
-            </section>
-          </Reveal>
+          <section id="sec-2-3" className="wr-sec">
+            <SectionHead id="sec-2-3" num="2.3" title="إدارة الإغاثة الطارئة" onCopySection={copyLink} />
+            <p>{D.sec23.intro}</p>
+            <div className="wr-split">
+              <HorizontalBars title="الشكل (19) توزع أعمال الإغاثة الطارئة حسب المحافظة" items={D.sec23.byGov} tone="forest" />
+              <HorizontalBars title="الشكل (20) توزع أعمال الإغاثة حسب القطاع الإنساني" items={D.sec23.sectors} tone="gold" />
+            </div>
+            <PhotoSlider slides={D.sec23.slides} onZoom={setLightbox} />
+            <HorizontalBars
+              title="الشكل (21) أعداد الأسر المستفيدة والأنشطة حسب مقدمي الخدمة"
+              items={D.sec23.providers}
+              tone="forest"
+              extraCols={{ name: 'مقدّم الخدمة', bar: '', c1: 'الأسر', c2: 'الأنشطة' }}
+            />
+          </section>
 
           {/* 2.4 التطوع */}
-          <Reveal>
-            <section id="sec-2-4" className="wr-sec">
-              <SectionHead id="sec-2-4" num="2.4" title="إدارة التطوع" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec24.intro}</p>
-              <div className="wr-two-col">
-                <HorizontalBars title="الشكل (22) المستفيدون من تدريبات المتطوعين (116)" items={D.sec24.trainings} tone="forest" />
-                <HorizontalBars title="الشكل (23) المشاركون في الفعاليات المجتمعية (1,301)" items={D.sec24.activities} tone="gold" />
-              </div>
-            </section>
-          </Reveal>
+          <section id="sec-2-4" className="wr-sec">
+            <SectionHead id="sec-2-4" num="2.4" title="إدارة التطوع" onCopySection={copyLink} />
+            <p>{D.sec24.intro}</p>
+            <div className="wr-split">
+              <HorizontalBars title="الشكل (22) المستفيدون من تدريبات المتطوعين (116)" items={D.sec24.trainings} tone="forest" />
+              <HorizontalBars title="الشكل (23) المشاركون في الفعاليات المجتمعية (1,301)" items={D.sec24.activities} tone="gold" />
+            </div>
+          </section>
 
           {/* 2.5 الحماية المدنية */}
-          <Reveal>
-            <section id="sec-2-5" className="wr-sec">
-              <SectionHead id="sec-2-5" num="2.5" title="إدارة الحماية المدنية" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec25.intro}</p>
-              <PhotoSlider slides={D.sec25.slides} onZoom={setLightbox} title="صور جولات الكشف الميداني للحماية المدنية" />
-            </section>
-          </Reveal>
+          <section id="sec-2-5" className="wr-sec">
+            <SectionHead id="sec-2-5" num="2.5" title="إدارة الحماية المدنية" onCopySection={copyLink} />
+            <p>{D.sec25.intro}</p>
+            <PhotoSlider slides={D.sec25.slides} onZoom={setLightbox} title="صور جولات الكشف الميداني للحماية المدنية" />
+          </section>
 
           {/* 2.6 المواد الخطرة */}
-          <Reveal>
-            <section id="sec-2-6" className="wr-sec">
-              <SectionHead id="sec-2-6" num="2.6" title="إدارة الاستجابة للمواد الخطرة" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec26.intro}</p>
-            </section>
-          </Reveal>
+          <section id="sec-2-6" className="wr-sec">
+            <SectionHead id="sec-2-6" num="2.6" title="إدارة الاستجابة للمواد الخطرة" onCopySection={copyLink} />
+            <p>{D.sec26.intro}</p>
+          </section>
 
           {/* 2.7 مخلفات الحرب والإزالة */}
-          <Reveal>
-            <section id="sec-2-7" className="wr-sec">
-              <SectionHead id="sec-2-7" num="2.7" title="إدارة مخلفات الحرب والإزالة" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec27.intro}</p>
-              <CompareTable rows={D.sec27.compare} />
-              <DonutChart title="الشكل (24) توزع أعمال المسح والإزالة حسب النوع" total={1170} unit="عملية" items={D.sec27.byKind} />
-              <PairedBarChart title="الشكل (25) توزع عمليات المسح والإزالة وجلسات التوعية حسب المحافظة" items={D.sec27.byGov} />
-              <PhotoSlider slides={D.sec27.slides} onZoom={setLightbox} title="صور إزالة مخلفات الحرب ومسح طريق دمشق – تدمر – دير الزور" />
-            </section>
-          </Reveal>
+          <section id="sec-2-7" className="wr-sec">
+            <SectionHead id="sec-2-7" num="2.7" title="إدارة مخلفات الحرب والإزالة" onCopySection={copyLink} />
+            <p>{D.sec27.intro}</p>
+            <CompareTable rows={D.sec27.compare} />
+            <DonutChart title="الشكل (24) توزع أعمال المسح والإزالة حسب النوع" total={1170} unit="عملية" items={D.sec27.byKind} />
+            <PairedBarChart title="الشكل (25) توزع عمليات المسح والإزالة وجلسات التوعية حسب المحافظة" items={D.sec27.byGov} />
+            <PhotoSlider slides={D.sec27.slides} onZoom={setLightbox} title="صور إزالة مخلفات الحرب ومسح طريق دمشق – تدمر – دير الزور" />
+          </section>
 
           {/* القسم 3: المراكز الوطنية والمساءلة */}
           <div id="sec-3" className="wr-chapter">
@@ -1262,97 +1213,108 @@ export default function OprNov2026Report({ onBack }) {
             </div>
           </div>
 
-          <Reveal>
-            <section id="sec-3-1" className="wr-sec">
-              <SectionHead id="sec-3-1" num="3.1" title="المركز الوطني للأرصاد الجوية والمركز الوطني للزلازل" onCopySection={copyLink} />
-              <h3 className="wr-subhead">المركز الوطني للأرصاد الجوية</h3>
+          <section id="sec-3-1" className="wr-sec">
+            <SectionHead id="sec-3-1" num="3.1" title="المركز الوطني للأرصاد الجوية والمركز الوطني للزلازل" onCopySection={copyLink} />
+            <div className="wr-card">
+              <h3>المركز الوطني للأرصاد الجوية</h3>
               <ul className="wr-bullets">
                 {D.sec3.meteo.map((m) => <li key={m}>{m}</li>)}
               </ul>
+            </div>
 
-              <h3 className="wr-subhead">المركز الوطني للزلازل (100 هزة مسجلة)</h3>
-              <p className="wr-prose">{D.sec3.quakeIntro}</p>
-              <HorizontalBars title="الشكل (26) توزع الهزات المسجلة حسب الشدة (درجة ريختر)" items={D.sec3.quakeBands} tone="forest" />
-              <p className="wr-prose">{D.sec3.quakeTech}</p>
-              <PhotoSlider slides={D.sec3.quakeSlides} onZoom={setLightbox} title="خريطة الزلازل ومحطة الرصد الجديدة في طرطوس" />
-            </section>
-          </Reveal>
+            <h3 className="wr-subh">المركز الوطني للزلازل (100 هزة مسجلة)</h3>
+            <p>{D.sec3.quakeIntro}</p>
+            <HorizontalBars title="الشكل (26) توزع الهزات المسجلة حسب الشدة (درجة ريختر)" items={D.sec3.quakeBands} tone="forest" />
+            <p>{D.sec3.quakeTech}</p>
+            <PhotoSlider slides={D.sec3.quakeSlides} onZoom={setLightbox} title="خريطة الزلازل ومحطة الرصد الجديدة في طرطوس" />
+          </section>
 
-          <Reveal>
-            <section id="sec-3-3" className="wr-sec">
-              <SectionHead id="sec-3-3" num="3.3" title="خدمات المتعاملين والمساءلة المجتمعية" onCopySection={copyLink} />
-              <p className="wr-prose">{D.sec3.accountability.intro}</p>
-              <div className="wr-status-row">
-                {D.sec3.accountability.statuses.map((s) => (
-                  <div key={s.label} className={`wr-stat-pill is-${s.tone}`}>
-                    <strong dir="ltr">{s.value}</strong>
-                    <span>{s.label}</span>
-                  </div>
-                ))}
-              </div>
-              <HorizontalBars title="الشكل (29) توزع الشكاوى والمقترحات حسب التصنيف (%)" items={D.sec3.accountability.categories} tone="gold" />
-            </section>
-          </Reveal>
+          <section id="sec-3-3" className="wr-sec">
+            <SectionHead id="sec-3-3" num="3.3" title="خدمات المتعاملين والمساءلة المجتمعية" onCopySection={copyLink} />
+            <p>{D.sec3.accountability.intro}</p>
+            <div className="wr-mini-grid">
+              {D.sec3.accountability.statuses.map((s) => (
+                <div key={s.label} className="wr-mini">
+                  <strong dir="ltr">{s.value}</strong>
+                  <span>{s.label}</span>
+                </div>
+              ))}
+            </div>
+            <HorizontalBars title="الشكل (29) توزع الشكاوى والمقترحات حسب التصنيف (%)" items={D.sec3.accountability.categories} tone="gold" />
+          </section>
 
           {/* الخلاصة والتوصيات التشغيلية */}
-          <Reveal>
-            <section id="sec-conclusion" className="wr-sec wr-sec--end">
-              <SectionHead id="sec-conclusion" title="الخلاصة والتوصيات التشغيلية" onCopySection={copyLink} />
-              <p className="wr-prose">{D.conclusion.intro}</p>
+          <section id="sec-conclusion" className="wr-sec">
+            <SectionHead id="sec-conclusion" title="الخلاصة والتوصيات التشغيلية" onCopySection={copyLink} />
+            <p>{D.conclusion.intro}</p>
 
-              <div className="wr-daily-band">
-                <div><strong dir="ltr">{D.conclusion.dailyAvg}</strong><span>المتوسط اليومي للاستجابات</span></div>
-                <div><strong dir="ltr">{D.conclusion.dailyPeak}</strong><span>أعلى حصيلة في يوم واحد</span></div>
-                <div><strong dir="ltr">{D.conclusion.dailyMin}</strong><span>أدنى حصيلة يومية (العطل الرسمية)</span></div>
+            <div className="wr-trio">
+              <div className="wr-trio__card">
+                <strong dir="ltr">{D.conclusion.dailyAvg}</strong>
+                <span>المتوسط اليومي للاستجابات</span>
+                <small>على مدار 30 يوماً</small>
               </div>
+              <div className="wr-trio__card">
+                <strong dir="ltr">{D.conclusion.dailyPeak}</strong>
+                <span>أعلى حصيلة في يوم واحد</span>
+                <small>ذروة النشاط الميداني</small>
+              </div>
+              <div className="wr-trio__card">
+                <strong dir="ltr">{D.conclusion.dailyMin}</strong>
+                <span>أدنى حصيلة يومية</span>
+                <small>أيام العطل الرسمية</small>
+              </div>
+            </div>
 
-              <h3 className="wr-subhead">أكثر 15 مركز طوارئ نشاطاً خلال شهر {D.month}</h3>
-              <div className="wr-table-wrap">
-                <table className="wr-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>مركز الطوارئ</th>
-                      <th>المحافظة</th>
-                      <th>العمليات المنفذة</th>
-                      <th>المستفيدون / المساعدة</th>
+            <h3 className="wr-subh">أكثر 15 مركز طوارئ نشاطاً خلال شهر {D.month}</h3>
+            <div className="wr-table-wrap">
+              <table className="wr-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>مركز الطوارئ</th>
+                    <th>المحافظة</th>
+                    <th>العمليات المنفذة</th>
+                    <th>المستفيدون / المساعدة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {D.conclusion.topCenters.map((c) => (
+                    <tr key={c.rank}>
+                      <td className="wr-table__n" dir="ltr">{c.rank}</td>
+                      <td className="wr-table__m">{c.name}</td>
+                      <td>{c.gov}</td>
+                      <td className="wr-table__n is-curr" dir="ltr">{fmt(c.ops)}</td>
+                      <td className="wr-table__n" dir="ltr">{fmt(c.people)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {D.conclusion.topCenters.map((c) => (
-                      <tr key={c.rank}>
-                        <td className="wr-table__n" dir="ltr">{c.rank}</td>
-                        <td className="wr-table__m">{c.name}</td>
-                        <td>{c.gov}</td>
-                        <td className="wr-table__n is-curr" dir="ltr">{fmt(c.ops)}</td>
-                        <td className="wr-table__n" dir="ltr">{fmt(c.people)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-              <h3 className="wr-subhead">أبرز النتائج التشغيلية</h3>
+            <div className="wr-card">
+              <h3>أبرز النتائج التشغيلية</h3>
               <ul className="wr-bullets">
                 {D.conclusion.findings.map((f) => <li key={f}>{f}</li>)}
               </ul>
+            </div>
 
-              <h3 className="wr-subhead">التوصيات التشغيلية</h3>
-              <ol className="wr-recs">
-                {D.conclusion.recommendations.map((r, i) => (
-                  <li key={r}>
-                    <span className="wr-recs__n" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
-                    <p>{r}</p>
-                  </li>
-                ))}
-              </ol>
+            <h3 className="wr-subh">التوصيات التشغيلية</h3>
+            <ol className="wr-recs">
+              {D.conclusion.recommendations.map((r, i) => (
+                <li key={r}>
+                  <span className="wr-recs__n" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
+                  <p>{r}</p>
+                </li>
+              ))}
+            </ol>
 
-              <footer className="wr-motto">
-                <strong>معاً نحو جاهزية أعلى، واستجابة أسرع، ومجتمعات أكثر أماناً</strong>
-                <span>{D.eyebrow} — {D.month}</span>
-              </footer>
-            </section>
-          </Reveal>
+            <footer className="wr-motto">
+              <img src="/emblem-white.svg" alt="" />
+              <p>معاً نحو جاهزية أعلى، واستجابة أسرع، ومجتمعات أكثر أماناً</p>
+              <span>{D.eyebrow} — {D.month}</span>
+            </footer>
+          </section>
         </main>
       </div>
 
