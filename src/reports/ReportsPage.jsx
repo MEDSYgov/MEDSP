@@ -3,10 +3,12 @@ import Glyph from './Glyph';
 import { CATEGORIES, CAT, periodLabel, fmtDate, fmtSize } from './catalog';
 import { listReports, signedUrls } from './store';
 import { WEB_REPORTS_CATALOG } from './web/opr202608Data';
+import { OPR_2026_11_META } from './web/opr202611Data';
 import '../styles/reports.css';
 
 const PdfViewer = lazy(() => import('./PdfViewer'));
 const OprWebReport = lazy(() => import('./web/OprWebReport'));
+const OprNov2026Report = lazy(() => import('./web/OprNov2026Report'));
 
 /*
   تبويب «التقارير»: مكتبة تقارير PDF مصنّفة، مع مستعرض داخل المنصة.
@@ -90,7 +92,7 @@ export default function ReportsPage({ route, guest = false }) {
   /* دمج تقارير الويب التفاعلية مع تقارير PDF من قاعدة البيانات */
   const allList = useMemo(() => {
     const db = list || [];
-    return [...WEB_REPORTS_CATALOG, ...db];
+    return [OPR_2026_11_META, ...WEB_REPORTS_CATALOG, ...db];
   }, [list]);
 
   const opened = useMemo(() => allList.find((r) => r.id === openId) || null, [allList, openId]);
@@ -112,7 +114,14 @@ export default function ReportsPage({ route, guest = false }) {
   const grid = hero ? shown.filter((r) => r.id !== hero.id) : shown;
   const latestEmergency = allList.find((r) => r.category === 'emergency');
 
-  /* فتح تقرير الويب التفاعلي بملء الصفحة مباشرة دون انتظار قائمة PDF */
+  /* فتح تقارير الويب التفاعلية بملء الصفحة مباشرة دون انتظار قائمة PDF */
+  if (openId === 'opr-2026-11') {
+    return (
+      <Suspense fallback={<div className="shell"><div className="pending"><p>جارٍ تحميل التقرير التفاعلي…</p></div></div>}>
+        <OprNov2026Report onBack={close} />
+      </Suspense>
+    );
+  }
   if (openId === 'opr-2026-08') {
     return (
       <Suspense fallback={<div className="shell"><div className="pending"><p>جارٍ تحميل التقرير التفاعلي…</p></div></div>}>
