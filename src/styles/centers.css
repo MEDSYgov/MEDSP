@@ -1,0 +1,486 @@
+/*
+  قسم «المراكز والجاهزية» — مبني بالكامل فوق رموز التصميم الحالية (tokens.css)
+  يعمل بنفس الجودة في الوضع الداكن والوضع الفاتح وعلى شاشات الهاتف.
+*/
+
+.centers {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 36px;
+}
+
+.centers__note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.centers__note strong {
+  color: var(--accent-text);
+}
+
+/* ===== شريط الفلاتر ===== */
+.centers__filters {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.4fr) repeat(4, minmax(140px, 1fr)) auto;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  align-items: end;
+}
+
+.centers__field {
+  display: grid;
+  gap: 6px;
+}
+
+.centers__field label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.centers__input,
+.centers__select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--surface-input);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  color-scheme: var(--input-color-scheme);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.centers__input:focus,
+.centers__select:focus {
+  outline: none;
+  border-color: var(--accent-text);
+}
+
+.centers__reset {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge-strong);
+  background: var(--glass-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.centers__reset:hover {
+  border-color: var(--accent-text);
+  background: var(--surface-control-hover);
+}
+
+/* ===== شريط الأرقام الرئيسية ===== */
+.centers__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.centers__kpi {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  display: grid;
+  gap: 6px;
+}
+
+.centers__kpi-label {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.centers__kpi-value {
+  font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.centers__kpi-sub {
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+/* ===== شبكة اللوحات ===== */
+.centers__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.centers__grid--3 {
+  grid-template-columns: 1.25fr 1fr 1fr;
+}
+
+.centers__card {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.centers__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.centers__card-head h2,
+.centers__card-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.centers__card-head span {
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* ===== شارة الجاهزية ===== */
+.readiness-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.readiness-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.readiness-badge--high {
+  background: rgba(79, 148, 137, 0.16);
+  border-color: rgba(79, 148, 137, 0.42);
+  color: #8fc0b5;
+}
+.readiness-badge--high::before { background: #4f9489; }
+
+.readiness-badge--medium {
+  background: rgba(185, 167, 121, 0.16);
+  border-color: rgba(185, 167, 121, 0.45);
+  color: #e3d9b8;
+}
+.readiness-badge--medium::before { background: #c4ae7c; }
+
+.readiness-badge--watch {
+  background: rgba(168, 62, 74, 0.18);
+  border-color: rgba(168, 62, 74, 0.48);
+  color: #e59aa2;
+}
+.readiness-badge--watch::before { background: #c25562; }
+
+:root[data-theme='light'] .readiness-badge--high { color: #165e53; }
+:root[data-theme='light'] .readiness-badge--medium { color: #6e5926; }
+:root[data-theme='light'] .readiness-badge--watch { color: #7a212b; }
+
+/* ===== جدول المراكز ===== */
+.centers__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+}
+
+.centers__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.centers__table th {
+  text-align: right;
+  padding: 11px 12px;
+  background: var(--glass-strong);
+  color: var(--ink-soft);
+  font-weight: 600;
+  border-bottom: 1px solid var(--edge);
+  white-space: nowrap;
+}
+
+.centers__table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.centers__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.centers__table tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.centers__table tbody tr:hover {
+  background: var(--glass-strong);
+}
+
+.centers__name-cell strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.centers__name-cell small {
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+}
+
+.centers__trend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.centers__trend--up { color: #8fc0b5; }
+.centers__trend--down { color: #e59aa2; }
+.centers__trend--flat { color: var(--ink-faint); }
+
+:root[data-theme='light'] .centers__trend--up { color: #165e53; }
+:root[data-theme='light'] .centers__trend--down { color: #7a212b; }
+
+.centers__open-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--edge-strong);
+  background: var(--glass);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.centers__open-btn:hover {
+  border-color: var(--accent-text);
+}
+
+/* ===== الخريطة ===== */
+.centers__map-box {
+  height: 540px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+  background: var(--surface-map);
+}
+
+.centers__map-mini {
+  height: 260px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+  background: var(--surface-map);
+}
+
+.centers__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* ===== عرض ملف مركز واحد ===== */
+.center-profile__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+}
+
+.center-profile__title {
+  display: grid;
+  gap: 6px;
+}
+
+.center-profile__title h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.7rem);
+  color: var(--ink);
+}
+
+.center-profile__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.center-profile__back {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge-strong);
+  background: var(--glass-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.center-profile__back:hover {
+  border-color: var(--accent-text);
+}
+
+/* ===== مخطط الاتجاه الشهري ===== */
+.centers__monthly {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 180px;
+  padding-top: 22px;
+  overflow-x: auto;
+}
+
+.centers__mbar {
+  flex: 1 0 24px;
+  min-width: 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.centers__mbar-fill {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--donut-2), var(--donut-1));
+  min-height: 2px;
+  transition: opacity 140ms ease;
+}
+
+.centers__mbar-fill:hover {
+  opacity: 0.85;
+}
+
+.centers__mbar-lbl {
+  font-size: 0.66rem;
+  color: var(--ink-faint);
+  writing-mode: horizontal-tb;
+  white-space: nowrap;
+}
+
+/* ===== بطاقات الاستهلاك والموارد ===== */
+.centers__supplies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.centers__supply {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--glass-strong);
+  display: grid;
+  gap: 4px;
+}
+
+.centers__supply span {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.centers__supply strong {
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+.centers__more {
+  justify-self: center;
+  padding: 9px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge-strong);
+  background: var(--glass);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.centers__more:hover {
+  border-color: var(--accent-text);
+  background: var(--glass-strong);
+}
+
+/* ===== التجاوب ===== */
+@media (max-width: 1120px) {
+  .centers__filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .centers__grid--3 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .centers__filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .centers__grid,
+  .centers__grid--3 {
+    grid-template-columns: 1fr;
+  }
+  .centers__map-box {
+    height: 400px;
+  }
+}
+
+@media (max-width: 520px) {
+  .centers__filters {
+    grid-template-columns: 1fr;
+  }
+}

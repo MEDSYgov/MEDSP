@@ -637,8 +637,182 @@ function run() {
   }
 
   write('ops-map.json', buildOpsMap(rows, places, period));
+  write('centers.json', buildCenters(rows, places, period));
 
   console.log(`\nالفترة: ${period} — ${rows.length} سجلاً بعد إزالة التكرار`);
+}
+
+/*
+  المراكز والجاهزية: تجميع كل العمليات حسب المركز (المركز) مع مؤشرات الأداء والاستجابة والمستهلكات.
+*/
+function parseDurationMin(raw) {
+  if (raw == null || raw === '') return 0;
+  if (typeof raw === 'number') return raw > 0 && raw < 2 ? Math.round(raw * 1440) : (raw > 0 && raw <= 1440 ? raw : 0);
+  const s = String(raw).trim();
+  const m = s.match(/^(\d{1,3}):(\d{1,2})/);
+  if (m) {
+    const mins = Number(m[1]) * 60 + Number(m[2]);
+    return mins > 0 && mins <= 1440 ? mins : 0;
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 && n <= 1440 ? n : 0;
+}
+
+function buildCenters(rows, places, period) {
+  const types = OPERATION_TYPES;
+  const tIx = new Map(types.map((t, i) => [t, i]));
+  const monthSet = new Set();
+  const byCenter = new Map();
+  const assistGivenMap = new Map();
+
+  const people = (r, k) => num(r[`عدد ${k} الأطفال`]) + num(r[`عدد ${k} الرجال`]) + num(r[`عدد ${k} النساء`]);
+
+  const ensure = (name) => {
+    let c = byCenter.get(name);
+    if (!c) {
+      c = {
+        name,
+        govs: new Map(),
+        dirs: new Map(),
+        towns: new Map(),
+        byType: new Array(types.length).fill(0),
+        monthly: new Map(),
+        total: 0,
+        etaSum: 0, etaCnt: 0,
+        durSum: 0, durCnt: 0,
+        latSum: 0, lonSum: 0, geoCnt: 0,
+        staffSum: 0, staffCnt: 0, staffMax: 0,
+        volunteersMax: 0,
+        assistReceived: 0,
+        cyl4: 0, cyl6: 0, cyl12: 0, foam: 0,
+        injured: 0, killed: 0,
+        lastDate: '',
+      };
+      byCenter.set(name, c);
+    }
+    return c;
+  };
+
+  for (const r of rows) {
+    const centerName = clean(r['المركز']);
+    if (!centerName) continue;
+    const c = ensure(centerName);
+    c.total += 1;
+
+    const code = clean(r['ترميز المنطقة']);
+    const pl = places.get(code);
+    const gov = clean(r['المحافظة']) || (pl ? pl.governorate : '');
+    if (gov) c.govs.set(gov, (c.govs.get(gov) || 0) + 1);
+    const dir = clean(r['المديرية']);
+    if (dir) c.dirs.set(dir, (c.dirs.get(dir) || 0) + 1);
+    const town = clean(r['المنطقة المستهدفة (مدينة/قرية)']) || (pl ? pl.name : '');
+    if (town) c.towns.set(town, (c.towns.get(town) || 0) + 1);
+
+    const t = tIx.get(clean(r['اسم العملية']));
+    if (t !== undefined) c.byType[t] += 1;
+
+    const d = r['التاريخ'] instanceof Date ? r['التاريخ'] : new Date(r['التاريخ']);
+    if (!Number.isNaN(d.getTime())) {
+      const t12 = new Date(d.getTime() + 12 * 3600e3);
+      const iso = t12.toISOString().slice(0, 10);
+      const m = iso.slice(0, 7);
+      monthSet.add(m);
+      c.monthly.set(m, (c.monthly.get(m) || 0) + 1);
+      if (!c.lastDate || iso > c.lastDate) c.lastDate = iso;
+    }
+
+    const lat = num(r['خطوط العرض']) || (pl ? pl.lat : 0);
+    const lon = num(r['خطوط الطول']) || (pl ? pl.lon : 0);
+    if (lat >= 32 && lat <= 37.6 && lon >= 35.4 && lon <= 42.6) {
+      c.latSum += lat;
+      c.lonSum += lon;
+      c.geoCnt += 1;
+    }
+
+    const arr = num(r['زمن الوصول للموقع بالدقائق']);
+    if (arr > 0 && arr <= 240) { c.etaSum += arr; c.etaCnt += 1; }
+
+    const dur = parseDurationMin(r['الوقت المستغرق']);
+    if (dur > 0) { c.durSum += dur; c.durCnt += 1; }
+
+    const staff = num(r['عدد الكادر المشارك']);
+    if (staff > 0 && staff <= 200) {
+      c.staffSum += staff;
+      c.staffCnt += 1;
+      if (staff > c.staffMax) c.staffMax = staff;
+    }
+
+    const vol = num(r['عدد المتطوعين بالمركز']);
+    if (vol > c.volunteersMax) c.volunteersMax = vol;
+
+    const assistRaw = clean(r['المراكز المؤازرة']);
+    if (assistRaw) {
+      c.assistReceived += 1;
+      for (const part of assistRaw.split(/[،,;\/]+/).map((x) => x.trim()).filter(Boolean)) {
+        if (part !== centerName) assistGivenMap.set(part, (assistGivenMap.get(part) || 0) + 1);
+      }
+    }
+
+    c.cyl4 += num(r['عدد اسطوانات 4 كغ المستخدمة']);
+    c.cyl6 += num(r['عدد اسطوانات 6 كغ المستخدمة']);
+    c.cyl12 += num(r['عدد اسطوانات 12 كغ المستخدمة']);
+    c.foam += num(r['كمية الفوم المستخدمة']);
+    c.injured += people(r, 'المصابين');
+    c.killed += people(r, 'الشهداء');
+  }
+
+  const months = [...monthSet].sort();
+  const topKey = (m) => {
+    let best = ''; let bestV = 0;
+    for (const [k, v] of m.entries()) if (v > bestV) { best = k; bestV = v; }
+    return best;
+  };
+  const topList = (m, n = 6) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+
+  const centers = [...byCenter.values()]
+    .map((c) => {
+      const mArr = months.map((m) => c.monthly.get(m) || 0);
+      const lastM = months.length >= 1 ? mArr[mArr.length - 1] : 0;
+      const prevM = months.length >= 2 ? mArr[mArr.length - 2] : 0;
+      return {
+        name: c.name,
+        gov: topKey(c.govs) || 'غير محدد',
+        dir: topKey(c.dirs) || 'غير محدد',
+        lat: c.geoCnt ? +(c.latSum / c.geoCnt).toFixed(5) : null,
+        lon: c.geoCnt ? +(c.lonSum / c.geoCnt).toFixed(5) : null,
+        total: c.total,
+        byType: c.byType,
+        monthly: mArr,
+        lastMonth: lastM,
+        prevMonth: prevM,
+        avgEta: c.etaCnt ? +(c.etaSum / c.etaCnt).toFixed(1) : null,
+        etaCnt: c.etaCnt,
+        avgDur: c.durCnt ? +(c.durSum / c.durCnt).toFixed(1) : null,
+        avgStaff: c.staffCnt ? +(c.staffSum / c.staffCnt).toFixed(1) : null,
+        maxStaff: c.staffMax,
+        volunteers: c.volunteersMax,
+        assistGiven: assistGivenMap.get(c.name) || 0,
+        assistReceived: c.assistReceived,
+        cyl4: Math.round(c.cyl4),
+        cyl6: Math.round(c.cyl6),
+        cyl12: Math.round(c.cyl12),
+        foam: Math.round(c.foam),
+        injured: c.injured,
+        killed: c.killed,
+        towns: topList(c.towns, 8),
+        lastDate: c.lastDate,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+
+  console.log(`  المراكز والجاهزية: ${centers.length} مركزاً، ${months.length} شهراً`);
+  return {
+    period,
+    generatedAt: new Date().toISOString().slice(0, 10),
+    types,
+    months,
+    centers,
+  };
 }
 
 /*
