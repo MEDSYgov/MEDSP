@@ -5,7 +5,23 @@ import { getData } from '../data/api';
 import Figure from './Figure';
 import BarChart from './BarChart';
 import Donut from './Donut';
+import Icon from './Icon';
+import CenterCompare from './CenterCompare';
+import CenterFleetPanel from './CenterFleetPanel';
 import '../styles/centers.css';
+
+function triggerPrint() {
+  document.documentElement.dataset.printing = '1';
+  window.dispatchEvent(new Event('beforeprint'));
+  const cleanup = () => {
+    delete document.documentElement.dataset.printing;
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => window.print());
+  });
+}
 
 /*
   قسم «المراكز والجاهزية»:
@@ -179,7 +195,8 @@ function countInPeriod(monthly, periodKey) {
 }
 
 /* ===== صفحة ملف مركز واحد ===== */
-function CenterProfile({ center, types, months, basemap, onBack, initialOp = '', initialPeriod = 'all' }) {
+function CenterProfile({ center, types, months, basemap, onBack, initialOp = '', initialPeriod = 'all', canEdit = false }) {
+  const [subTab, setSubTab] = useState('summary');
   const [period, setPeriod] = useState(initialPeriod);
   const [opFilter, setOpFilter] = useState(initialOp);
   const [townQuery, setTownQuery] = useState('');
@@ -226,8 +243,15 @@ function CenterProfile({ center, types, months, basemap, onBack, initialOp = '',
   const hasProfileFilters = period !== 'all' || Boolean(opFilter) || Boolean(townQuery.trim());
   const periodLabel = PERIOD_OPTIONS.find((p) => p.key === period)?.label || 'كل الفترة';
 
+  const printDate = new Date().toLocaleDateString('ar-SY', { dateStyle: 'medium' });
+
   return (
     <div className="centers">
+      <div className="centers__print-head">
+        <strong>بطاقة تقييم مركز — {center.name}</strong>
+        <span>{center.dir} · محافظة {center.gov} · {periodLabel}{opFilter ? ` · ${opFilter}` : ''} · {printDate}</span>
+      </div>
+
       <div className="center-profile__head">
         <div className="center-profile__title">
           <h2>{center.name}</h2>
@@ -244,10 +268,44 @@ function CenterProfile({ center, types, months, basemap, onBack, initialOp = '',
             )}
           </div>
         </div>
-        <button type="button" className="center-profile__back" onClick={onBack}>
-          ← العودة إلى كل المراكز
-        </button>
+        <div className="center-profile__actions">
+          <button type="button" className="print-btn" onClick={triggerPrint}>
+            <Icon name="print" />
+            <span>طباعة بطاقة المركز (PDF)</span>
+          </button>
+          <button type="button" className="center-profile__back" onClick={onBack}>
+            ← العودة إلى كل المراكز
+          </button>
+        </div>
       </div>
+
+      <div className="centers__toolbar">
+        <div className="centers__tabs" role="tablist" aria-label="أقسام ملف المركز">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'summary'}
+            className={`centers__tab${subTab === 'summary' ? ' is-on' : ''}`}
+            onClick={() => setSubTab('summary')}
+          >
+            ملخص الأداء والعمليات
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'fleet'}
+            className={`centers__tab${subTab === 'fleet' ? ' is-on' : ''}`}
+            onClick={() => setSubTab('fleet')}
+          >
+            حالة الآليات والجاهزية الفعلية
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'fleet' ? (
+        <CenterFleetPanel centerName={center.name} canEdit={canEdit} />
+      ) : (
+        <>
 
       <div className="centers__profile-filters">
         <div className="centers__field">
@@ -428,12 +486,14 @@ function CenterProfile({ center, types, months, basemap, onBack, initialOp = '',
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
 
 /* ===== الصفحة الرئيسية لقسم المراكز والجاهزية ===== */
-export default function CentersPage({ basemap }) {
+export default function CentersPage({ basemap, canEdit = false }) {
   const [state, setState] = useState({ status: 'loading' });
   const [tab, setTab] = useState('overview');
   const [selectedName, setSelectedName] = useState(null);
@@ -607,6 +667,7 @@ export default function CentersPage({ basemap }) {
         basemap={basemap}
         initialOp={opType}
         initialPeriod={period}
+        canEdit={canEdit}
         onBack={() => setSelectedName(null)}
       />
     );
@@ -615,13 +676,26 @@ export default function CentersPage({ basemap }) {
   const hasFilters = Boolean(search || gov || dir || opType || period !== 'all' || statusFilter || sortBy !== 'total');
   const geoCount = filtered.filter((c) => c.lat && c.lon).length;
   const periodLabel = PERIOD_OPTIONS.find((p) => p.key === period)?.label || 'كل الفترة';
+  const activeFilterSummary = [
+    gov && `محافظة ${gov}`,
+    dir && dir,
+    opType && opType,
+    period !== 'all' && periodLabel,
+    statusFilter && STATUS_META[statusFilter]?.label,
+  ].filter(Boolean).join(' · ') || 'كل المراكز والفترات';
+  const printDate = new Date().toLocaleDateString('ar-SY', { dateStyle: 'medium' });
 
   return (
     <div className="centers">
+      <div className="centers__print-head">
+        <strong>تقرير المراكز والجاهزية</strong>
+        <span>{activeFilterSummary} · {fmt(filtered.length)} مركزاً · {printDate}</span>
+      </div>
+
       <div className="centers__note">
         <span>
           <strong>مؤشر الجاهزية:</strong> محسوب تلقائياً من سجلات العمليات الفعلية (النشاط خلال آخر 30 يوماً ومتوسط زمن الوصول للموقع)،
-          وهو جاهز للربط لاحقاً بجاهزية الآليات والصيانة الدورية لكل مركز.
+          كما يمكنك تحديث <strong>حالة الآليات والجاهزية الفعلية</strong> من داخل ملف كل مركز.
         </span>
       </div>
 
@@ -647,8 +721,29 @@ export default function CentersPage({ basemap }) {
             <span>خريطة المراكز</span>
             <span className="centers__tab-count" dir="ltr">{fmt(geoCount)}</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'compare'}
+            className={`centers__tab${tab === 'compare' ? ' is-on' : ''}`}
+            onClick={() => setTab('compare')}
+          >
+            <span>مقارنة مركزين / مديريتين</span>
+          </button>
         </div>
 
+        <div className="centers__toolbar-actions">
+          <button type="button" className="print-btn" onClick={triggerPrint}>
+            <Icon name="print" />
+            <span>طباعة التقرير (PDF)</span>
+          </button>
+        </div>
+      </div>
+
+      {tab === 'compare' ? (
+        <CenterCompare centers={enriched.list} months={state.data.months || []} periodOptions={PERIOD_OPTIONS} />
+      ) : (
+        <>
         <div className="centers__chips" aria-label="تصفية سريعة حسب الجاهزية">
           <button
             type="button"
@@ -686,7 +781,6 @@ export default function CentersPage({ basemap }) {
             <span dir="ltr">{fmt(statusCounts.watch)}</span>
           </button>
         </div>
-      </div>
 
       <div className="centers__filters">
         <div className="centers__field">
@@ -950,6 +1044,8 @@ export default function CentersPage({ basemap }) {
               </>
             )}
           </div>
+        </>
+      )}
         </>
       )}
     </div>

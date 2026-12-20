@@ -309,7 +309,7 @@ function Platform({ me, signOut, theme, toggleTheme, route }) {
             <div className="report__head"><h1>المراكز والجاهزية</h1></div>
             <p className="report__summary">ملف تشغيلي لكل مركز يوضح حجم العمليات، متوسط زمن الوصول، الكادر، المؤازرة، استهلاك الإطفاء، والمناطق المخدومة.</p>
             <Suspense fallback={<div className="pending"><p>جارٍ التحميل…</p></div>}>
-              <CentersPage basemap={base.basemap} />
+              <CentersPage basemap={base.basemap} canEdit={full} />
             </Suspense>
           </section>
         )}
