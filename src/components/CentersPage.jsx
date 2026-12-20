@@ -105,12 +105,13 @@ function CentersMap({ centers, basemap, onOpen, single = false }) {
       }).addTo(map);
     }
 
-    const maxTotal = Math.max(1, ...withGeo.map((c) => c.total));
+    const maxTotal = Math.max(1, ...withGeo.map((c) => c.displayTotal ?? c.total));
     const layer = L.layerGroup().addTo(map);
 
     withGeo.forEach((c) => {
       const meta = STATUS_META[c.status] || STATUS_META.medium;
-      const radius = single ? 10 : Math.max(5, Math.min(18, 5 + Math.sqrt(c.total / maxTotal) * 14));
+      const shownCount = c.displayTotal ?? c.total;
+      const radius = single ? 10 : Math.max(5, Math.min(18, 5 + Math.sqrt(shownCount / maxTotal) * 14));
       const marker = L.circleMarker([c.lat, c.lon], {
         radius,
         color: '#ffffff',
@@ -127,7 +128,7 @@ function CentersMap({ centers, basemap, onOpen, single = false }) {
         <strong style="display:block;margin-bottom:4px;font-size:13px;">${safeName}</strong>
         <div style="font-size:12px;opacity:.8;margin-bottom:6px;">${safeDir}</div>
         <div style="font-size:12px;line-height:1.6;">
-          العمليات: <b>${fmt(c.total)}</b><br/>
+          العمليات: <b>${fmt(shownCount)}</b><br/>
           متوسط الوصول: <b>${c.avgEta != null ? `${c.avgEta} د` : '—'}</b><br/>
           الحالة: <b>${meta.label}</b>
         </div>
@@ -161,31 +162,69 @@ function CentersMap({ centers, basemap, onOpen, single = false }) {
   );
 }
 
+const PERIOD_OPTIONS = [
+  { key: 'all', label: 'كل الفترة', months: 0 },
+  { key: '1', label: 'آخر شهر', months: 1 },
+  { key: '3', label: 'آخر 3 أشهر', months: 3 },
+  { key: '6', label: 'آخر 6 أشهر', months: 6 },
+  { key: '12', label: 'آخر 12 شهراً', months: 12 },
+];
+
+function countInPeriod(monthly, periodKey) {
+  const arr = monthly || [];
+  if (!arr.length) return 0;
+  const opt = PERIOD_OPTIONS.find((p) => p.key === periodKey);
+  const slice = opt && opt.months > 0 ? arr.slice(-opt.months) : arr;
+  return slice.reduce((s, v) => s + (v || 0), 0);
+}
+
 /* ===== صفحة ملف مركز واحد ===== */
-function CenterProfile({ center, types, months, basemap, onBack }) {
+function CenterProfile({ center, types, months, basemap, onBack, initialOp = '', initialPeriod = 'all' }) {
+  const [period, setPeriod] = useState(initialPeriod);
+  const [opFilter, setOpFilter] = useState(initialOp);
+  const [townQuery, setTownQuery] = useState('');
+
   const opBreakdown = useMemo(() => (
     types
-      .map((label, i) => ({ label, value: center.byType?.[i] || 0 }))
+      .map((label, i) => ({ key: label, label, value: center.byType?.[i] || 0 }))
       .filter((x) => x.value > 0)
       .sort((a, b) => b.value - a.value)
   ), [center, types]);
 
-  const townData = useMemo(() => (
-    (center.towns || []).map(([label, value]) => ({ label, value }))
-  ), [center]);
+  const townData = useMemo(() => {
+    const q = townQuery.trim().toLowerCase();
+    return (center.towns || [])
+      .filter(([label]) => !q || String(label).toLowerCase().includes(q))
+      .map(([label, value]) => ({ label, value }));
+  }, [center, townQuery]);
+
+  const periodMonthsCount = useMemo(() => {
+    const opt = PERIOD_OPTIONS.find((p) => p.key === period);
+    return opt && opt.months > 0 ? opt.months : Math.min(12, months.length);
+  }, [period, months.length]);
 
   const recentMonths = useMemo(() => {
-    const start = Math.max(0, months.length - 12);
+    const start = Math.max(0, months.length - periodMonthsCount);
     return months.slice(start).map((ym, idx) => ({
       ym,
       label: shortMonth(ym),
       value: center.monthly?.[start + idx] || 0,
     }));
-  }, [months, center]);
+  }, [months, center, periodMonthsCount]);
+
+  const shownOpsTotal = useMemo(() => {
+    if (opFilter) {
+      const idx = types.indexOf(opFilter);
+      return idx >= 0 ? (center.byType?.[idx] || 0) : 0;
+    }
+    return countInPeriod(center.monthly, period);
+  }, [center, types, opFilter, period]);
 
   const peakMonth = Math.max(1, ...recentMonths.map((m) => m.value));
   const trend = trendInfo(center.lastMonth, center.prevMonth);
   const totalCylinders = (center.cyl4 || 0) + (center.cyl6 || 0) + (center.cyl12 || 0);
+  const hasProfileFilters = period !== 'all' || Boolean(opFilter) || Boolean(townQuery.trim());
+  const periodLabel = PERIOD_OPTIONS.find((p) => p.key === period)?.label || 'كل الفترة';
 
   return (
     <div className="centers">
@@ -210,11 +249,65 @@ function CenterProfile({ center, types, months, basemap, onBack }) {
         </button>
       </div>
 
+      <div className="centers__profile-filters">
+        <div className="centers__field">
+          <label htmlFor="cp-period">الفترة الزمنية</label>
+          <select
+            id="cp-period"
+            className="centers__select"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            {PERIOD_OPTIONS.map((p) => (
+              <option key={p.key} value={p.key}>{p.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="centers__field">
+          <label htmlFor="cp-op">نوع العملية</label>
+          <select
+            id="cp-op"
+            className="centers__select"
+            value={opFilter}
+            onChange={(e) => setOpFilter(e.target.value)}
+          >
+            <option value="">كل الأنواع</option>
+            {opBreakdown.map((o) => (
+              <option key={o.key} value={o.key}>{o.label} ({fmt(o.value)})</option>
+            ))}
+          </select>
+        </div>
+        <div className="centers__field">
+          <label htmlFor="cp-town">بحث في المناطق المخدومة</label>
+          <input
+            id="cp-town"
+            type="search"
+            className="centers__input"
+            placeholder="اسم مدينة أو قرية…"
+            value={townQuery}
+            onChange={(e) => setTownQuery(e.target.value)}
+          />
+        </div>
+        {hasProfileFilters && (
+          <button
+            type="button"
+            className="centers__reset"
+            onClick={() => { setPeriod('all'); setOpFilter(''); setTownQuery(''); }}
+          >
+            إعادة تعيين
+          </button>
+        )}
+      </div>
+
       <div className="centers__kpis">
         <div className="centers__kpi">
-          <span className="centers__kpi-label">إجمالي العمليات</span>
-          <strong className="centers__kpi-value"><Figure value={center.total} /></strong>
-          <span className="centers__kpi-sub">آخر شهر: {fmt(center.lastMonth)} ({trend.text})</span>
+          <span className="centers__kpi-label">
+            {opFilter ? `عمليات: ${opFilter}` : `إجمالي العمليات (${periodLabel})`}
+          </span>
+          <strong className="centers__kpi-value"><Figure value={shownOpsTotal} /></strong>
+          <span className="centers__kpi-sub">
+            {opFilter ? `من أصل ${fmt(center.total)} عملية` : `آخر شهر: ${fmt(center.lastMonth)} (${trend.text})`}
+          </span>
         </div>
         <div className="centers__kpi">
           <span className="centers__kpi-label">متوسط زمن الوصول</span>
@@ -257,17 +350,26 @@ function CenterProfile({ center, types, months, basemap, onBack }) {
         <div className="centers__card">
           <div className="centers__card-head">
             <h3>توزيع العمليات حسب النوع</h3>
-            <span>{opBreakdown.length} نوعاً</span>
+            <span>{opFilter ? `محدد: ${opFilter}` : 'اضغط للفلترة'}</span>
           </div>
           {opBreakdown.length > 0
-            ? <BarChart data={opBreakdown} tone="forest" showShare />
+            ? (
+              <BarChart
+                data={opBreakdown}
+                tone="forest"
+                showShare
+                selected={opFilter || null}
+                highlighting={Boolean(opFilter)}
+                onSelect={(k) => setOpFilter((prev) => (prev === k ? '' : (k || '')))}
+              />
+            )
             : <p className="donut__empty">لا توجد بيانات.</p>}
         </div>
 
         <div className="centers__card">
           <div className="centers__card-head">
-            <h3>النشاط خلال آخر 12 شهراً</h3>
-            <span>عدد العمليات شهرياً</span>
+            <h3>النشاط ({periodLabel})</h3>
+            <span>{recentMonths.length} شهراً</span>
           </div>
           <div className="centers__monthly">
             {recentMonths.map((m) => (
@@ -287,11 +389,11 @@ function CenterProfile({ center, types, months, basemap, onBack }) {
         <div className="centers__card">
           <div className="centers__card-head">
             <h3>أكثر المناطق المخدومة</h3>
-            <span>أعلى 8 تجمعات</span>
+            <span>{townQuery.trim() ? `نتائج: ${townData.length}` : `أعلى ${townData.length} تجمعات`}</span>
           </div>
           {townData.length > 0
             ? <BarChart data={townData} tone="gold" max={8} />
-            : <p className="donut__empty">لا توجد بيانات.</p>}
+            : <p className="donut__empty">لا توجد مناطق مطابقة للبحث.</p>}
         </div>
 
         <div className="centers__card">
@@ -338,6 +440,8 @@ export default function CentersPage({ basemap }) {
   const [search, setSearch] = useState('');
   const [gov, setGov] = useState('');
   const [dir, setDir] = useState('');
+  const [opType, setOpType] = useState('');
+  const [period, setPeriod] = useState('all');
   const [statusFilter, setStatusFilter] = useState('');
   const [sortBy, setSortBy] = useState('total');
   const [limit, setLimit] = useState(40);
@@ -354,6 +458,8 @@ export default function CentersPage({ basemap }) {
     return () => { cancelled = true; };
   }, []);
 
+  const types = useMemo(() => (state.status === 'ready' ? (state.data.types || []) : []), [state]);
+
   const enriched = useMemo(() => {
     if (state.status !== 'ready') return { list: [], maxDate: '' };
     const raw = state.data.centers || [];
@@ -361,11 +467,19 @@ export default function CentersPage({ basemap }) {
     for (const c of raw) {
       if (c.lastDate && c.lastDate > maxDate) maxDate = c.lastDate;
     }
+    const opIdx = opType ? types.indexOf(opType) : -1;
     return {
       maxDate,
-      list: raw.map((c) => ({ ...c, status: evalStatus(c, maxDate) })),
+      list: raw.map((c) => {
+        const displayTotal = opIdx >= 0 ? (c.byType?.[opIdx] || 0) : countInPeriod(c.monthly, period);
+        return {
+          ...c,
+          status: evalStatus(c, maxDate),
+          displayTotal,
+        };
+      }),
     };
-  }, [state]);
+  }, [state, opType, period, types]);
 
   const govOptions = useMemo(() => (
     [...new Set(enriched.list.map((c) => c.gov))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'))
@@ -377,12 +491,26 @@ export default function CentersPage({ basemap }) {
       .sort((a, b) => a.localeCompare(b, 'ar'))
   ), [enriched.list, gov]);
 
+  const statusCounts = useMemo(() => {
+    let high = 0; let medium = 0; let watch = 0;
+    for (const c of enriched.list) {
+      if (gov && c.gov !== gov) continue;
+      if (dir && c.dir !== dir) continue;
+      if (opType && c.displayTotal <= 0) continue;
+      if (c.status === 'high') high += 1;
+      else if (c.status === 'medium') medium += 1;
+      else watch += 1;
+    }
+    return { all: high + medium + watch, high, medium, watch };
+  }, [enriched.list, gov, dir, opType]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const out = enriched.list.filter((c) => {
       if (gov && c.gov !== gov) return false;
       if (dir && c.dir !== dir) return false;
       if (statusFilter && c.status !== statusFilter) return false;
+      if ((opType || period !== 'all') && c.displayTotal <= 0) return false;
       if (q) {
         const hitName = c.name.toLowerCase().includes(q);
         const hitDir = c.dir.toLowerCase().includes(q);
@@ -400,10 +528,10 @@ export default function CentersPage({ basemap }) {
       if (sortBy === 'staff') return (b.avgStaff ?? 0) - (a.avgStaff ?? 0);
       if (sortBy === 'lastMonth') return (b.lastMonth ?? 0) - (a.lastMonth ?? 0);
       if (sortBy === 'assist') return (b.assistGiven + b.assistReceived) - (a.assistGiven + a.assistReceived);
-      return b.total - a.total;
+      return b.displayTotal - a.displayTotal;
     });
     return sorted;
-  }, [enriched.list, gov, dir, statusFilter, search, sortBy]);
+  }, [enriched.list, gov, dir, statusFilter, opType, period, search, sortBy]);
 
   const summary = useMemo(() => {
     let totalOps = 0;
@@ -415,7 +543,7 @@ export default function CentersPage({ basemap }) {
     const byGov = new Map();
 
     for (const c of filtered) {
-      totalOps += c.total;
+      totalOps += c.displayTotal;
       if (c.avgEta != null && c.etaCnt > 0) {
         etaSum += c.avgEta * c.etaCnt;
         etaCnt += c.etaCnt;
@@ -451,9 +579,9 @@ export default function CentersPage({ basemap }) {
         .map(([label, value]) => ({ key: label, label, value }))
         .sort((a, b) => b.value - a.value),
       topCenters: [...filtered]
-        .sort((a, b) => b.total - a.total)
+        .sort((a, b) => b.displayTotal - a.displayTotal)
         .slice(0, 10)
-        .map((c) => ({ key: c.name, label: c.name, value: c.total })),
+        .map((c) => ({ key: c.name, label: c.name, value: c.displayTotal })),
     };
   }, [filtered]);
 
@@ -474,15 +602,19 @@ export default function CentersPage({ basemap }) {
     return (
       <CenterProfile
         center={selectedCenter}
-        types={state.data.types || []}
+        types={types}
         months={state.data.months || []}
         basemap={basemap}
+        initialOp={opType}
+        initialPeriod={period}
         onBack={() => setSelectedName(null)}
       />
     );
   }
 
-  const hasFilters = Boolean(search || gov || dir || statusFilter || sortBy !== 'total');
+  const hasFilters = Boolean(search || gov || dir || opType || period !== 'all' || statusFilter || sortBy !== 'total');
+  const geoCount = filtered.filter((c) => c.lat && c.lon).length;
+  const periodLabel = PERIOD_OPTIONS.find((p) => p.key === period)?.label || 'كل الفترة';
 
   return (
     <div className="centers">
@@ -493,22 +625,68 @@ export default function CentersPage({ basemap }) {
         </span>
       </div>
 
-      <nav className="maps-switch" aria-label="عرض المراكز">
-        <button
-          type="button"
-          className={tab === 'overview' ? 'is-on' : ''}
-          onClick={() => setTab('overview')}
-        >
-          نظرة عامة وجدول المراكز
-        </button>
-        <button
-          type="button"
-          className={tab === 'map' ? 'is-on' : ''}
-          onClick={() => setTab('map')}
-        >
-          خريطة المراكز ({fmt(filtered.filter((c) => c.lat && c.lon).length)})
-        </button>
-      </nav>
+      <div className="centers__toolbar">
+        <div className="centers__tabs" role="tablist" aria-label="عرض المراكز">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'overview'}
+            className={`centers__tab${tab === 'overview' ? ' is-on' : ''}`}
+            onClick={() => setTab('overview')}
+          >
+            <span>نظرة عامة وجدول المراكز</span>
+            <span className="centers__tab-count" dir="ltr">{fmt(filtered.length)}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'map'}
+            className={`centers__tab${tab === 'map' ? ' is-on' : ''}`}
+            onClick={() => setTab('map')}
+          >
+            <span>خريطة المراكز</span>
+            <span className="centers__tab-count" dir="ltr">{fmt(geoCount)}</span>
+          </button>
+        </div>
+
+        <div className="centers__chips" aria-label="تصفية سريعة حسب الجاهزية">
+          <button
+            type="button"
+            className={`centers__chip${!statusFilter ? ' is-on' : ''}`}
+            onClick={() => { setStatusFilter(''); setLimit(40); }}
+          >
+            <span>الكل</span>
+            <span dir="ltr">{fmt(statusCounts.all)}</span>
+          </button>
+          <button
+            type="button"
+            className={`centers__chip${statusFilter === 'high' ? ' is-on' : ''}`}
+            onClick={() => { setStatusFilter((v) => (v === 'high' ? '' : 'high')); setLimit(40); }}
+          >
+            <span className="centers__chip-dot centers__chip-dot--high" />
+            <span>جاهزية عالية</span>
+            <span dir="ltr">{fmt(statusCounts.high)}</span>
+          </button>
+          <button
+            type="button"
+            className={`centers__chip${statusFilter === 'medium' ? ' is-on' : ''}`}
+            onClick={() => { setStatusFilter((v) => (v === 'medium' ? '' : 'medium')); setLimit(40); }}
+          >
+            <span className="centers__chip-dot centers__chip-dot--medium" />
+            <span>ضغط متوسط</span>
+            <span dir="ltr">{fmt(statusCounts.medium)}</span>
+          </button>
+          <button
+            type="button"
+            className={`centers__chip${statusFilter === 'watch' ? ' is-on' : ''}`}
+            onClick={() => { setStatusFilter((v) => (v === 'watch' ? '' : 'watch')); setLimit(40); }}
+          >
+            <span className="centers__chip-dot centers__chip-dot--watch" />
+            <span>يحتاج متابعة</span>
+            <span dir="ltr">{fmt(statusCounts.watch)}</span>
+          </button>
+        </div>
+      </div>
 
       <div className="centers__filters">
         <div className="centers__field">
@@ -547,17 +725,28 @@ export default function CentersPage({ basemap }) {
           </select>
         </div>
         <div className="centers__field">
-          <label htmlFor="c-status">حالة الجاهزية</label>
+          <label htmlFor="c-op">نوع العملية</label>
           <select
-            id="c-status"
+            id="c-op"
             className="centers__select"
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setLimit(40); }}
+            value={opType}
+            onChange={(e) => { setOpType(e.target.value); setLimit(40); }}
           >
-            <option value="">كل الحالات</option>
-            <option value="high">جاهزية عالية</option>
-            <option value="medium">ضغط متوسط</option>
-            <option value="watch">يحتاج متابعة</option>
+            <option value="">كل الأنواع</option>
+            {types.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="centers__field">
+          <label htmlFor="c-period">الفترة الزمنية</label>
+          <select
+            id="c-period"
+            className="centers__select"
+            value={period}
+            onChange={(e) => { setPeriod(e.target.value); setLimit(40); }}
+            disabled={Boolean(opType)}
+            title={opType ? 'أزل فلتر نوع العملية لتغيير الفترة' : undefined}
+          >
+            {PERIOD_OPTIONS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
         </div>
         <div className="centers__field">
@@ -581,7 +770,7 @@ export default function CentersPage({ basemap }) {
             type="button"
             className="centers__reset"
             onClick={() => {
-              setSearch(''); setGov(''); setDir(''); setStatusFilter(''); setSortBy('total'); setLimit(40);
+              setSearch(''); setGov(''); setDir(''); setOpType(''); setPeriod('all'); setStatusFilter(''); setSortBy('total'); setLimit(40);
             }}
           >
             إعادة تعيين
@@ -596,7 +785,9 @@ export default function CentersPage({ basemap }) {
           <span className="centers__kpi-sub">جاهزية عالية: {fmt(summary.high)}</span>
         </div>
         <div className="centers__kpi">
-          <span className="centers__kpi-label">إجمالي العمليات</span>
+          <span className="centers__kpi-label">
+            {opType ? `عمليات: ${opType}` : `إجمالي العمليات (${periodLabel})`}
+          </span>
           <strong className="centers__kpi-value"><Figure value={summary.totalOps} /></strong>
           <span className="centers__kpi-sub">{state.data.period || 'الفترة المتاحة'}</span>
         </div>
@@ -727,7 +918,7 @@ export default function CentersPage({ basemap }) {
                               <small>{c.dir} · {c.gov}</small>
                             </td>
                             <td><ReadinessBadge status={c.status} /></td>
-                            <td dir="ltr"><strong>{fmt(c.total)}</strong></td>
+                            <td dir="ltr"><strong>{fmt(c.displayTotal)}</strong></td>
                             <td>
                               <span dir="ltr">{fmt(c.lastMonth)}</span>{' '}
                               <span className={`centers__trend centers__trend--${tr.cls}`}>{tr.text}</span>
