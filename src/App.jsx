@@ -26,10 +26,11 @@ import { lazy, Suspense } from 'react';
 /* صفحة الشاشات تُحمَّل وحدها، فلا يثقل بها باقي المنصة */
 const ScreenPage = lazy(() => import('./screen/ScreenPage'));
 const ReportsPage = lazy(() => import('./reports/ReportsPage'));
+const CentersPage = lazy(() => import('./components/CentersPage'));
 
 
 /* الأقسام: ops (النظرة العامة والعمليات والخرائط) · monthly · rubble · projects */
-const SECTION_OF = { overview: 'ops', ops: 'ops', maps: 'ops', monthly: 'monthly', rubble: 'rubble', projects: 'projects', project: 'projects', 'test-project': 'projects', reports: 'reports' };
+const SECTION_OF = { overview: 'ops', ops: 'ops', centers: 'ops', maps: 'ops', monthly: 'monthly', rubble: 'rubble', projects: 'projects', project: 'projects', 'test-project': 'projects', reports: 'reports' };
 const FIRST = [['ops', '#/'], ['rubble', '#/rubble'], ['monthly', '#/monthly'], ['projects', '#/projects']];
 /* جامع البيانات والمراجع يعملان في مساحة العمل فقط، ولا يريان المنصة إطلاقاً */
 const PLATFORM_ROLES = ['super_admin', 'admin', 'viewer'];
@@ -233,6 +234,7 @@ function Platform({ me, signOut, theme, toggleTheme, route }) {
     else if (route.page === 'test-project') page = 'مشروع تجريبي';
     else if (route.page === 'admin') page = 'مساحة العمل';
     else if (route.page === 'monthly') page = 'التقرير الشهري';
+    else if (route.page === 'centers') page = 'المراكز والجاهزية';
     else if (route.page === 'reports') page = 'التقارير';
     else if (route.page === 'rubble') page = 'إدارة الأنقاض';
     else if (route.page === 'maps') page = route.tab === 'risk' ? 'خريطة الأخطار المتعددة' : 'خريطة العمليات';
@@ -300,6 +302,16 @@ function Platform({ me, signOut, theme, toggleTheme, route }) {
           <Suspense fallback={<section className="shell"><div className="pending"><p>جارٍ التحميل…</p></div></section>}>
             <ReportsPage route={route} />
           </Suspense>
+        )}
+
+        {allowedHere && route.page === 'centers' && (
+          <section className="shell">
+            <div className="report__head"><h1>المراكز والجاهزية</h1></div>
+            <p className="report__summary">ملف تشغيلي لكل مركز يوضح حجم العمليات، متوسط زمن الوصول، الكادر، المؤازرة، استهلاك الإطفاء، والمناطق المخدومة.</p>
+            <Suspense fallback={<div className="pending"><p>جارٍ التحميل…</p></div>}>
+              <CentersPage basemap={base.basemap} />
+            </Suspense>
+          </section>
         )}
 
         {allowedHere && route.page === 'monthly' && (

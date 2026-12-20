@@ -138,6 +138,12 @@ export default function MainNav({ route, ops, projects, projectsStatus, can = ()
             <span className="mainnav__caret" aria-hidden="true" />
           </button>}
 
+          {can('ops') && <a href={href.centers()}
+            className={`categories__item${route.page === 'centers' ? ' is-active' : ''}`}
+            aria-current={route.page === 'centers' ? 'page' : undefined}>
+            المراكز والجاهزية
+          </a>}
+
           {can('projects') && <button type="button"
             className={`categories__item mainnav__drop${route.page === 'project' || route.page === 'projects' || route.page === 'test-project' ? ' is-active' : ''}${open === 'projects' ? ' is-open' : ''}`}
             aria-expanded={open === 'projects'} aria-haspopup="true" aria-controls="menu-projects"
