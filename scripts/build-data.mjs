@@ -638,8 +638,253 @@ function run() {
 
   write('ops-map.json', buildOpsMap(rows, places, period));
   write('centers.json', buildCenters(rows, places, period));
+  write('risk-atlas.json', buildRiskAtlas(rows, places, period));
+  write('benchmarks.json', buildBenchmarks(rows, places, period));
 
   console.log(`\nالفترة: ${period} — ${rows.length} سجلاً بعد إزالة التكرار`);
+}
+
+/*
+  قسم «المخاطر والوقاية» (#/risk-atlas):
+  تجميع النقاط الخطرة المتكررة: حوادث السير، الغرق، حرائق المحاصيل/الأعشاب/الغابات،
+  وربطها بعمليات وسم الأماكن الخطرة والعمليات الاحترازية (احترازي).
+*/
+function buildRiskAtlas(rows, places, period) {
+  const CROP_RE = /محصول|محاصيل|زراع|غاب|أعشاب|اعشاب|حراج|حشائش|قمح|شعير|زيتون|بستان|أحراش|احراش/;
+  const people = (r, k) => num(r[`عدد ${k} الأطفال`]) + num(r[`عدد ${k} الرجال`]) + num(r[`عدد ${k} النساء`]);
+
+  const spots = new Map();
+  const byGov = new Map();
+  const byMonth = new Map();
+  const trafficCauses = new Map();
+  const drowningCauses = new Map();
+  const cropTypes = new Map();
+  const totals = { traffic: 0, drowning: 0, cropFire: 0, hazard: 0, preventive: 0, injured: 0, killed: 0 };
+
+  const addGov = (g) => {
+    let x = byGov.get(g);
+    if (!x) { x = { gov: g, traffic: 0, drowning: 0, cropFire: 0, hazard: 0, preventive: 0, injured: 0, killed: 0 }; byGov.set(g, x); }
+    return x;
+  };
+  const addMonth = (m) => {
+    let x = byMonth.get(m);
+    if (!x) { x = { traffic: 0, drowning: 0, cropFire: 0, hazard: 0, preventive: 0 }; byMonth.set(m, x); }
+    return x;
+  };
+
+  for (const r of rows) {
+    const op = clean(r['اسم العملية']);
+    const isTraffic = op === 'حادث سير';
+    const isDrowning = op === 'إنتشال غريق';
+    const isHazard = op === 'وسم أماكن خطرة';
+    const isPreventive = clean(r['احترازي']) === 'نعم';
+    const cropCol = clean(r['نوع المحصول']);
+    const fireCol = clean(r['نوع الحريق']);
+    const isCropFire = op === 'عملية أطفاء' && (Boolean(cropCol) || CROP_RE.test(fireCol));
+
+    if (!isTraffic && !isDrowning && !isHazard && !isPreventive && !isCropFire) continue;
+
+    const code = clean(r['ترميز المنطقة']);
+    const pl = places.get(code);
+    const gov = clean(r['المحافظة']) || (pl ? pl.governorate : '') || 'غير محدد';
+    const dir = clean(r['المديرية']) || 'غير محدد';
+    const name = clean(r['المنطقة المستهدفة (مدينة/قرية)']) || (pl ? pl.name : '') || 'غير محدد';
+    const lat = num(r['خطوط العرض']) || (pl ? pl.lat : 0);
+    const lon = num(r['خطوط الطول']) || (pl ? pl.lon : 0);
+    const validGeo = lat >= 32 && lat <= 37.6 && lon >= 35.4 && lon <= 42.6;
+
+    const inj = people(r, 'المصابين');
+    const kil = people(r, 'الشهداء');
+    let iso = ''; let ym = '';
+    const d = r['التاريخ'] instanceof Date ? r['التاريخ'] : new Date(r['التاريخ']);
+    if (!Number.isNaN(d.getTime())) {
+      const t12 = new Date(d.getTime() + 12 * 3600e3);
+      iso = t12.toISOString().slice(0, 10);
+      ym = iso.slice(0, 7);
+    }
+
+    const gRow = addGov(gov);
+    const mRow = ym ? addMonth(ym) : null;
+    if (isTraffic) {
+      totals.traffic += 1; gRow.traffic += 1; if (mRow) mRow.traffic += 1;
+      const cause = clean(r['سبب الحادث']);
+      if (cause) trafficCauses.set(cause, (trafficCauses.get(cause) || 0) + 1);
+    }
+    if (isDrowning) {
+      totals.drowning += 1; gRow.drowning += 1; if (mRow) mRow.drowning += 1;
+      const cause = clean(r['سبب الغرق']);
+      if (cause) drowningCauses.set(cause, (drowningCauses.get(cause) || 0) + 1);
+    }
+    if (isCropFire) {
+      totals.cropFire += 1; gRow.cropFire += 1; if (mRow) mRow.cropFire += 1;
+      const ct = cropCol || fireCol || 'محاصيل/أعشاب';
+      cropTypes.set(ct, (cropTypes.get(ct) || 0) + 1);
+    }
+    if (isHazard) { totals.hazard += 1; gRow.hazard += 1; if (mRow) mRow.hazard += 1; }
+    if (isPreventive) { totals.preventive += 1; gRow.preventive += 1; if (mRow) mRow.preventive += 1; }
+
+    totals.injured += inj; totals.killed += kil;
+    gRow.injured += inj; gRow.killed += kil;
+
+    const spotKey = code || `${gov}|${name}`;
+    let sp = spots.get(spotKey);
+    if (!sp) {
+      sp = {
+        name, gov, dir,
+        lat: validGeo ? +lat.toFixed(5) : null,
+        lon: validGeo ? +lon.toFixed(5) : null,
+        traffic: 0, drowning: 0, cropFire: 0, hazard: 0, preventive: 0,
+        injured: 0, killed: 0, lastDate: '',
+      };
+      spots.set(spotKey, sp);
+    } else if (!sp.lat && validGeo) {
+      sp.lat = +lat.toFixed(5); sp.lon = +lon.toFixed(5);
+    }
+    if (isTraffic) sp.traffic += 1;
+    if (isDrowning) sp.drowning += 1;
+    if (isCropFire) sp.cropFire += 1;
+    if (isHazard) sp.hazard += 1;
+    if (isPreventive) sp.preventive += 1;
+    sp.injured += inj; sp.killed += kil;
+    if (iso && (!sp.lastDate || iso > sp.lastDate)) sp.lastDate = iso;
+  }
+
+  const score = (s) => s.traffic + s.drowning * 4 + s.cropFire * 2 + s.hazard * 2 + s.preventive;
+  const spotList = [...spots.values()]
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, 600)
+    .map((s) => [s.name, s.lat, s.lon, s.gov, s.dir, s.traffic, s.drowning, s.cropFire, s.hazard, s.preventive, s.injured, s.killed, s.lastDate]);
+
+  const months = [...byMonth.keys()].sort();
+  const topArr = (m, n = 8) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([label, value]) => ({ label, value }));
+
+  console.log(`  المخاطر والوقاية: ${spots.size} موقعاً (${spotList.length} محفوظ)، سير ${totals.traffic}، غرق ${totals.drowning}، محاصيل ${totals.cropFire}، وسم ${totals.hazard}، احترازي ${totals.preventive}`);
+  return {
+    period,
+    generatedAt: new Date().toISOString().slice(0, 10),
+    totals: { ...totals, totalSpots: spots.size },
+    months,
+    monthly: {
+      traffic: months.map((m) => byMonth.get(m).traffic),
+      drowning: months.map((m) => byMonth.get(m).drowning),
+      cropFire: months.map((m) => byMonth.get(m).cropFire),
+      hazard: months.map((m) => byMonth.get(m).hazard),
+      preventive: months.map((m) => byMonth.get(m).preventive),
+    },
+    byGov: [...byGov.values()].sort((a, b) => (b.traffic + b.drowning + b.cropFire + b.hazard) - (a.traffic + a.drowning + a.cropFire + a.hazard)),
+    trafficCauses: topArr(trafficCauses, 8),
+    drowningCauses: topArr(drowningCauses, 8),
+    cropTypes: topArr(cropTypes, 8),
+    spots: spotList,
+  };
+}
+
+/*
+  قسم «مقارنة المحافظات والأداء الوطني» (#/benchmarks):
+  مقارنات عام مقابل عام وشهر مقابل شهر للمحافظات والمديريات.
+  تُدمج بيانات الأنقاض (المقدّرة والمرحّلة) في الخطوة التالية بعد buildAssessment/buildRubble.
+*/
+let _benchCache = null;
+function buildBenchmarks(rows, places, period) {
+  const people = (r, k) => num(r[`عدد ${k} الأطفال`]) + num(r[`عدد ${k} الرجال`]) + num(r[`عدد ${k} النساء`]);
+  const monthSet = new Set();
+  const yearSet = new Set();
+  const govMap = new Map();
+  const dirMap = new Map();
+
+  const ensureGroup = (map, key, extra = {}) => {
+    let g = map.get(key);
+    if (!g) {
+      g = {
+        ...extra,
+        total: 0, etaSum: 0, etaCnt: 0, injured: 0, killed: 0,
+        byMonth: new Map(), byYear: new Map(), byType: {},
+      };
+      map.set(key, g);
+    }
+    return g;
+  };
+
+  for (const r of rows) {
+    const code = clean(r['ترميز المنطقة']);
+    const pl = places.get(code);
+    const gov = clean(r['المحافظة']) || (pl ? pl.governorate : '') || 'غير محدد';
+    const dir = clean(r['المديرية']) || 'غير محدد';
+    const op = clean(r['اسم العملية']);
+    const arr = num(r['زمن الوصول للموقع بالدقائق']);
+    const inj = people(r, 'المصابين');
+    const kil = people(r, 'الشهداء');
+    const d = r['التاريخ'] instanceof Date ? r['التاريخ'] : new Date(r['التاريخ']);
+    let ym = ''; let yr = '';
+    if (!Number.isNaN(d.getTime())) {
+      const t12 = new Date(d.getTime() + 12 * 3600e3);
+      ym = t12.toISOString().slice(0, 7);
+      yr = ym.slice(0, 4);
+      monthSet.add(ym); yearSet.add(yr);
+    }
+
+    const g = ensureGroup(govMap, gov, { name: gov });
+    const dr = ensureGroup(dirMap, `${gov}|${dir}`, { name: dir, gov });
+    for (const target of [g, dr]) {
+      target.total += 1;
+      target.injured += inj;
+      target.killed += kil;
+      if (arr > 0 && arr <= 240) { target.etaSum += arr; target.etaCnt += 1; }
+      if (ym) target.byMonth.set(ym, (target.byMonth.get(ym) || 0) + 1);
+      if (yr) target.byYear.set(yr, (target.byYear.get(yr) || 0) + 1);
+      if (op) target.byType[op] = (target.byType[op] || 0) + 1;
+    }
+  }
+
+  const months = [...monthSet].sort();
+  const years = [...yearSet].sort();
+  const format = (x) => ({
+    ...x,
+    avgEta: x.etaCnt ? +(x.etaSum / x.etaCnt).toFixed(1) : null,
+    byMonth: months.map((m) => x.byMonth.get(m) || 0),
+    byYear: years.map((y) => x.byYear.get(y) || 0),
+  });
+
+  const govs = [...govMap.values()].map((g) => ({
+    ...format(g),
+    rubbleEstimated: 0,
+    rubbleSites: 0,
+    rubbleTransferred: 0,
+    rubbleTransfers: 0,
+  })).sort((a, b) => b.total - a.total);
+
+  const dirs = [...dirMap.values()].map(format).sort((a, b) => b.total - a.total);
+  _benchCache = { period, generatedAt: new Date().toISOString().slice(0, 10), months, years, govs, dirs };
+  return _benchCache;
+}
+
+function finalizeBenchmarks() {
+  if (!_benchCache) return;
+  const normG = (s) => clean(s).replace(/[إأآ]/g, 'ا').replace(/ة\s*$/, 'ه');
+  const byNorm = new Map(_benchCache.govs.map((g) => [normG(g.name), g]));
+
+  const assessPath = outPath('rubble-assessment.json');
+  if (fs.existsSync(assessPath)) {
+    const assess = JSON.parse(fs.readFileSync(assessPath, 'utf8'));
+    for (const s of assess.sites || []) {
+      const g = byNorm.get(normG(s.gov));
+      if (g) { g.rubbleEstimated += Number(s.vol) || 0; g.rubbleSites += 1; }
+    }
+  }
+  const transPath = outPath('rubble-transfer.json');
+  if (fs.existsSync(transPath)) {
+    const trans = JSON.parse(fs.readFileSync(transPath, 'utf8'));
+    for (const s of trans.surveys || []) {
+      const g = byNorm.get(normG(s.gov));
+      if (g) { g.rubbleTransferred += Number(s.vol) || 0; g.rubbleTransfers += 1; }
+    }
+  }
+  for (const g of _benchCache.govs) {
+    g.rubbleEstimated = Math.round(g.rubbleEstimated);
+    g.rubbleTransferred = Math.round(g.rubbleTransferred);
+  }
+  write('benchmarks.json', _benchCache);
+  console.log(`  مقارنة المحافظات والأداء الوطني: ${_benchCache.govs.length} محافظة، ${_benchCache.dirs.length} مديرية، ${_benchCache.years.length} سنوات`);
 }
 
 /*
@@ -1089,4 +1334,5 @@ buildRubble();
 buildPipeline();
 buildRegistry();
 buildDamage();
+finalizeBenchmarks();
 copyMaps();
