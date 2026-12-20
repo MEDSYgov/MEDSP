@@ -22,6 +22,8 @@ const SECTIONS = Object.fromEntries([
   ...['rubble-transfer', 'rubble-pipeline', 'rubble-registry', 'rubble-damage', 'rubble-assessment', 'rubble-map'].map((f) => [f, ['rubble']]),
   ['ops-map', ['ops']],
   ['centers', ['ops', 'monthly']],
+  ['risk-atlas', ['ops', 'monthly']],
+  ['benchmarks', ['ops', 'monthly']],
 ]);
 
 /* ملفات النظرة العامة: متاحة للزائر دون تسجيل دخول (بطلب من المدير، 2026-10-27)،
@@ -81,6 +83,18 @@ function scope(name, data, allowed) {
   if (name === 'rubble-damage') return { ...data, rows: data.rows.filter((x) => ok(x.gov)) };
   if (name === 'rubble-registry') return { ...data, dumps: data.dumps.filter((x) => ok(x.gov)) };
   if (name === 'centers') return { ...data, centers: (data.centers || []).filter((c) => ok(c.gov)) };
+  if (name === 'risk-atlas') {
+    const spots = (data.spots || []).filter((s) => ok(s[3]));
+    const byGov = (data.byGov || []).filter((g) => ok(g.gov));
+    return { ...data, spots, byGov };
+  }
+  if (name === 'benchmarks') {
+    return {
+      ...data,
+      govs: (data.govs || []).filter((g) => ok(g.name)),
+      dirs: (data.dirs || []).filter((d) => ok(d.gov)),
+    };
+  }
   return data;
 }
 

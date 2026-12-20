@@ -29,6 +29,8 @@ export function parseRoute(hash) {
   if (path.startsWith('/maps')) return { page: 'maps', tab: 'ops' };
   if (path.startsWith('/monthly')) return { page: 'monthly' };
   if (path.startsWith('/centers')) return { page: 'centers' };
+  if (path.startsWith('/risk-atlas')) return { page: 'risk-atlas' };
+  if (path.startsWith('/benchmarks')) return { page: 'benchmarks' };
   if (path.startsWith('/rubble-map')) return { page: 'rubble', tab: 'atlas' };
   if (path.startsWith('/rubble/map')) return { page: 'rubble', tab: 'map' };
   /* الرابط القديم لمشروع ترحيل الأنقاض صار مرحلة «التنفيذ» في إدارة الأنقاض */
@@ -49,6 +51,8 @@ export const href = {
   mapsRisk: () => '#/maps/risk',
   monthly: () => '#/monthly',
   centers: () => '#/centers',
+  riskAtlas: () => '#/risk-atlas',
+  benchmarks: () => '#/benchmarks',
   rubble: () => '#/rubble',
   atlas: () => '#/rubble-map',
   rubbleMap: () => '#/rubble/map',
