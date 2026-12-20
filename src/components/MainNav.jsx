@@ -144,6 +144,18 @@ export default function MainNav({ route, ops, projects, projectsStatus, can = ()
             المراكز والجاهزية
           </a>}
 
+          {can('ops') && <a href={href.riskAtlas()}
+            className={`categories__item${route.page === 'risk-atlas' ? ' is-active' : ''}`}
+            aria-current={route.page === 'risk-atlas' ? 'page' : undefined}>
+            المخاطر والوقاية
+          </a>}
+
+          {can('ops') && <a href={href.benchmarks()}
+            className={`categories__item${route.page === 'benchmarks' ? ' is-active' : ''}`}
+            aria-current={route.page === 'benchmarks' ? 'page' : undefined}>
+            الأداء الوطني
+          </a>}
+
           {can('projects') && <button type="button"
             className={`categories__item mainnav__drop${route.page === 'project' || route.page === 'projects' || route.page === 'test-project' ? ' is-active' : ''}${open === 'projects' ? ' is-open' : ''}`}
             aria-expanded={open === 'projects'} aria-haspopup="true" aria-controls="menu-projects"
