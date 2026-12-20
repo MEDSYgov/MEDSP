@@ -426,3 +426,302 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
+
+/* ===== خريطة المخاطر والوقاية بمستوى RubbleMapView ===== */
+.ratlas-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.ratlas-headbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ratlas-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--surface-input);
+}
+
+.ratlas-switch__btn {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ratlas-switch__btn.is-on {
+  background: var(--forest);
+  color: var(--ivory-mist);
+}
+
+:root[data-theme='light'] .ratlas-switch__btn.is-on {
+  background: var(--forest);
+  color: #ffffff;
+}
+
+.ratlas-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ratlas-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ratlas-toggle.is-on {
+  border-color: var(--accent-text);
+  color: var(--ink);
+  background: var(--glass-strong);
+}
+
+.ratlas-stage {
+  position: relative;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge-strong);
+  overflow: hidden;
+  background: #e9ecea;
+}
+
+.ratlas-stage.is-dark {
+  background: #0b1917;
+}
+
+.ratlas-canvas {
+  width: 100%;
+  height: 580px;
+}
+
+.ratlas-relief {
+  mix-blend-mode: multiply;
+}
+
+.ratlas-stage.is-dark .ratlas-relief {
+  mix-blend-mode: soft-light;
+}
+
+.ratlas-ico {
+  background: transparent !important;
+  border: none !important;
+}
+
+.ratlas-pin-svg {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  transition: transform 140ms ease;
+}
+
+.ratlas-ico:hover .ratlas-pin-svg {
+  transform: scale(1.16);
+}
+
+.ratlas-lbl {
+  background: transparent !important;
+  border: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ratlas-lbl span {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #02332c;
+  text-shadow: 0 0 3px #ffffff, 0 0 6px #ffffff;
+}
+
+.ratlas-lbl small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #364d48;
+  text-shadow: 0 0 3px #ffffff;
+}
+
+.ratlas-lbl.is-dark span {
+  color: #f4f1e4;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.75);
+}
+
+.ratlas-lbl.is-dark small {
+  color: #e3d9b8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.ratlas-legend {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 500;
+  width: min(260px, calc(100% - 28px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(251, 250, 244, 0.92);
+  border: 1px solid rgba(2, 68, 58, 0.18);
+  color: #02443a;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  display: grid;
+  gap: 7px;
+}
+
+.ratlas-stage.is-dark .ratlas-legend {
+  background: rgba(0, 29, 26, 0.88);
+  border-color: rgba(185, 167, 121, 0.34);
+  color: #ebe8d7;
+}
+
+.ratlas-legend__title {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ratlas-ramp {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.ratlas-ramp-lbls {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  opacity: 0.78;
+}
+
+.ratlas-legend__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  font-size: 0.72rem;
+  padding-top: 4px;
+  border-top: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.ratlas-legend__items span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ratlas-legend__hint {
+  font-size: 0.66rem;
+  opacity: 0.7;
+}
+
+.ratlas-tooltip {
+  background: rgba(0, 29, 26, 0.94) !important;
+  border: 1px solid rgba(185, 167, 121, 0.4) !important;
+  color: #ebe8d7 !important;
+  border-radius: 8px !important;
+  padding: 5px 9px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+.ratlas-tip {
+  display: grid;
+  direction: rtl;
+  text-align: right;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ratlas-tip span {
+  color: #e3d9b8;
+  font-size: 0.72rem;
+}
+
+.ratlas-pop {
+  direction: rtl;
+  text-align: right;
+  min-width: 195px;
+  font-family: inherit;
+  color: #02443a;
+}
+
+.ratlas-pop header {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #d5deda;
+}
+
+.ratlas-pop header b {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.ratlas-pop header small {
+  color: #46635d;
+  font-size: 0.74rem;
+}
+
+.ratlas-pop table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.ratlas-pop th {
+  text-align: right;
+  font-weight: 600;
+  color: #46635d;
+  padding: 2px 0;
+}
+
+.ratlas-pop td {
+  text-align: left;
+  font-weight: 700;
+  padding: 2px 0;
+}
+
+@media (max-width: 760px) {
+  .ratlas-canvas {
+    height: 430px;
+  }
+  .ratlas-legend {
+    position: static;
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@media print {
+  .ratlas-headbar {
+    display: none !important;
+  }
+  .ratlas-canvas {
+    height: 360px !important;
+  }
+}
