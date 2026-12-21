@@ -66,13 +66,13 @@ async function savedConfig() {
 
 /* ---------- حساب الأرقام ---------- */
 
-const inRange = (d) => d >= DATE_RANGE.from && d.slice(0, 10) <= DATE_RANGE.to;
+const inRange = (d) => d >= DATE_RANGE.from && (!DATE_RANGE.to || d.slice(0, 10) <= DATE_RANGE.to);
 
 function opsStats(cfg) {
   const raw = load('overview');
   if (!raw) return null;
-  /* فقط العمليات ضمن فترة العرض؛ ونهاية البيانات لا تتجاوز نهاية الفترة */
-  const to = raw.to && raw.to < DATE_RANGE.to ? raw.to : DATE_RANGE.to;
+  /* فقط العمليات ضمن فترة العرض؛ وإن لم يُحدد سقف، نأخذ آخر تاريخ في البيانات تلقائياً */
+  const to = DATE_RANGE.to && (!raw.to || raw.to > DATE_RANGE.to) ? DATE_RANGE.to : raw.to;
   const ov = { ...raw, to, records: raw.records.filter((r) => r[0] && inRange(r[0])) };
   const opVals = ov.dims[0].values;
   const hidden = new Set(cfg.hiddenOps);
