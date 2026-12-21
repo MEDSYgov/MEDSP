@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useEffect, useMemo, useState } from 'react';
+import CentersMap from './CentersMap';
 import { getData } from '../data/api';
 import Figure from './Figure';
 import BarChart from './BarChart';
@@ -70,95 +69,6 @@ function ReadinessBadge({ status }) {
     <span className={`readiness-badge readiness-badge--${status}`}>
       {meta.label}
     </span>
-  );
-}
-
-/* ===== خريطة المراكز (Leaflet) ===== */
-function CentersMap({ centers, basemap, onOpen, single = false }) {
-  const boxRef = useRef(null);
-  const mapRef = useRef(null);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return undefined;
-    if (mapRef.current) {
-      mapRef.current.remove();
-      mapRef.current = null;
-    }
-
-    const withGeo = centers.filter((c) => c.lat && c.lon);
-    const map = L.map(el, {
-      zoomControl: true,
-      attributionControl: false,
-      scrollWheelZoom: !single,
-    }).setView([35.0, 38.6], 7);
-    mapRef.current = map;
-
-    if (basemap && (basemap.type === 'FeatureCollection' || basemap.features)) {
-      L.geoJSON(basemap, {
-        style: {
-          color: 'rgba(185,167,121,0.45)',
-          weight: 1.2,
-          fillColor: 'rgba(2,68,58,0.45)',
-          fillOpacity: 0.75,
-        },
-      }).addTo(map);
-    }
-
-    const maxTotal = Math.max(1, ...withGeo.map((c) => c.displayTotal ?? c.total));
-    const layer = L.layerGroup().addTo(map);
-
-    withGeo.forEach((c) => {
-      const meta = STATUS_META[c.status] || STATUS_META.medium;
-      const shownCount = c.displayTotal ?? c.total;
-      const radius = single ? 10 : Math.max(5, Math.min(18, 5 + Math.sqrt(shownCount / maxTotal) * 14));
-      const marker = L.circleMarker([c.lat, c.lon], {
-        radius,
-        color: '#ffffff',
-        weight: single ? 2 : 1.1,
-        fillColor: meta.color,
-        fillOpacity: 0.88,
-      }).addTo(layer);
-
-      const safeName = String(c.name).replace(/[<>&"]/g, '');
-      const safeDir = String(c.dir).replace(/[<>&"]/g, '');
-      const popup = document.createElement('div');
-      popup.style.cssText = 'direction:rtl;text-align:right;font-family:inherit;min-width:170px;';
-      popup.innerHTML = `
-        <strong style="display:block;margin-bottom:4px;font-size:13px;">${safeName}</strong>
-        <div style="font-size:12px;opacity:.8;margin-bottom:6px;">${safeDir}</div>
-        <div style="font-size:12px;line-height:1.6;">
-          العمليات: <b>${fmt(shownCount)}</b><br/>
-          متوسط الوصول: <b>${c.avgEta != null ? `${c.avgEta} د` : '—'}</b><br/>
-          الحالة: <b>${meta.label}</b>
-        </div>
-      `;
-      if (!single && onOpen) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'فتح ملف المركز';
-        btn.style.cssText = 'margin-top:8px;padding:4px 10px;border-radius:6px;border:1px solid #4f9489;background:#02443a;color:#fff;cursor:pointer;font-size:12px;width:100%;';
-        btn.onclick = () => onOpen(c.name);
-        popup.appendChild(btn);
-      }
-      marker.bindPopup(popup);
-    });
-
-    if (single && withGeo.length === 1) {
-      map.setView([withGeo[0].lat, withGeo[0].lon], 10);
-    } else if (withGeo.length > 0) {
-      const bounds = L.latLngBounds(withGeo.map((c) => [c.lat, c.lon]));
-      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 10 });
-    }
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-    };
-  }, [centers, basemap, onOpen, single]);
-
-  return (
-    <div className={single ? 'centers__map-mini' : 'centers__map-box'} ref={boxRef} />
   );
 }
 
@@ -829,7 +739,12 @@ export default function CentersPage({ basemap }) {
             <ReadinessBadge status="watch" />
             <span>· حجم الدائرة يتناسب مع عدد العمليات</span>
           </div>
-          <CentersMap centers={filtered} basemap={basemap} onOpen={setSelectedName} />
+          <CentersMap
+            centers={filtered}
+            onOpen={setSelectedName}
+            selectedGov={gov}
+            onSelectGov={(g) => { setGov(g); setDir(''); setLimit(40); }}
+          />
         </div>
       ) : (
         <>
