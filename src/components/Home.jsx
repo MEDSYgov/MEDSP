@@ -172,11 +172,7 @@ export default function Home({ report, basemap, onOpen, guest = false }) {
               <Figure value={data.metrics.crew.sum} className="stat__number" />
               <em>مشاركة</em>
             </span>
-            <span className="stat__note">
-              {data.metrics.crew.anomalies > 0
-                ? `استُبعدت ${fmt(data.metrics.crew.anomalies)} قيمة غير منطقية`
-                : 'مجموع مشاركات الكوادر في كل العمليات'}
-            </span>
+            <span className="stat__note">مجموع مشاركات الكوادر في كل العمليات</span>
           </article>
         </div>
       </section>
