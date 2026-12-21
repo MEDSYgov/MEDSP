@@ -1169,6 +1169,16 @@ function buildRubble() {
     const wb = XLSX.readFile(planX, { cellDates: true });
     const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     const h = grid.findIndex((r) => r.some((c) => str(c).startsWith('المحافظة')));
+    const hdr = (grid[h] || []).map((c) => str(c));
+    const idxOf = (re, fallback) => {
+      const i = hdr.findIndex((c) => re.test(c));
+      return i >= 0 ? i : fallback;
+    };
+    const origIdx = idxOf(/المخطط/, 2);
+    const adjIdx = hdr.findIndex((c) => /بعد\s*التعديل/.test(c));
+    const planIdx = adjIdx >= 0 ? adjIdx : origIdx;
+    const execIdx = idxOf(/المنفذ/, adjIdx >= 0 ? 4 : 3);
+    const noteIdx = idxOf(/ملاحظات/, adjIdx >= 0 ? 6 : 5);
     let phase = '';
     for (const r of grid.slice(h + 1)) {
       const c0 = str(r[0]);
@@ -1178,7 +1188,9 @@ function buildRubble() {
       const raw = str(r[1]);
       const gov = /^ريف\s+/.test(raw) && !/^ريف\s+دمشق/.test(raw) ? raw.replace(/^ريف\s+/, '') : raw;
       if (!gov || !phase) continue;
-      phases.push({ phase, gov, region: gov === raw ? '—' : raw, planned: num(r[2]), executed: num(r[3]), notes: str(r[5]), sites: 0 });
+      const item = { phase, gov, region: gov === raw ? '—' : raw, planned: num(r[planIdx]), executed: num(r[execIdx]), notes: str(r[noteIdx]), sites: 0 };
+      if (adjIdx >= 0 && origIdx >= 0) item.plannedOriginal = num(r[origIdx]);
+      phases.push(item);
     }
     const asOf = grid.find((r) => str(r[0]).startsWith('تاريخ التقرير'));
     if (asOf) phases.asOf = day(asOf[1]);
